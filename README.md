@@ -178,10 +178,11 @@ The screenshots show the running app after two analyses of a synthetic test imag
 From the repository root with the virtual environment active:
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-The tests cover aggregation, filtered totals, unknown and empty records, confidence handling, chart counts, and Streamlit state changes. See [release preparation](docs/release-checklist.md) for the checks that must be rerun after the M3 branches are integrated.
+The suite covers upload validation, history backup and restore, analytics, Streamlit session state and optimizer smoke tests. See the [release checklist](docs/release-checklist.md) for the deployed-app checks.
 
 ## Models and class labels
 
@@ -202,8 +203,9 @@ For the eight optimizer options and evaluation procedure, see [Training experime
 - [x] **M0 — Repository setup:** project repository and initial application assets are present.
 - [x] **M1 — Working console program:** `main.py` records crop-health observations, applies transparent rule-based risk guidance, stores entries in a list of dictionaries, and prints a formatted report. It uses only Unit 1 constructs and contains no functions, classes or imports.
 - [x] **README team table:** names, SRNs and GitHub usernames added; verify all handles with the team before submission.
-- [ ] **M3 — Reliability and persistent records:** validate and review the separate validation and persistence pull requests.
-- [ ] **M4 — Analytics and handoff:** review the analytics pull request, rerun integrated checks after M3, and prepare the release.
+- [x] **M3 — Reliability and persistent records:** upload validation, record subclasses and JSON backup and restore are merged into `main`.
+- [x] **M4 — Analytics:** bilingual session analytics, charting and filtered CSV are merged into `main`.
+- [ ] **Release verification:** record a teammate's review and verify the app on its deployment before publishing the patch release.
 - [ ] **Team contribution:** every group member must make at least one meaningful commit under their own GitHub account.
 - [ ] **Submission check:** push all required files and verify that the repository is visible on GitHub.
 

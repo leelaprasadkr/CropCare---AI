@@ -1,28 +1,20 @@
-# v1.0 release preparation
+# CropCare AI release checklist
 
-## What users will see
+## Release history
 
-- Session analytics by predicted crop and label source.
-- A separate count for manually selected demo labels.
-- Mean AI confidence with the number of valid model-labelled scores behind it.
-- A filtered CSV export containing analysis metadata.
+- [v1.0](https://github.com/leelaprasadkr/CropCare---AI/releases/tag/v1.0) is the published course snapshot. It includes M3 upload validation and the M4 analytics dashboard.
+- The M3 record classes and backup workflow landed after v1.0 in [PR #6](https://github.com/leelaprasadkr/CropCare---AI/pull/6). [PR #7](https://github.com/leelaprasadkr/CropCare---AI/pull/7) added stricter backup validation and improved restore ordering. The patch release includes both changes.
 
-## M4 branch verification
+## Before publishing the patch
 
-- Six automated checks passed on Python 3.11, including Streamlit reruns, both language settings, filtered export data and history reset.
-- A local Chrome smoke test exercised a corrupt upload, real inference on a synthetic PNG, a manual demo selection, CSV download and the Kannada view.
-- The M3 validation and persistence branches still need to be integrated and tested with this change.
+- [ ] Record a teammate's review of the merged persistence changes and their check results. Link the feedback to PR #6 or #7.
+- [ ] Verify the deployed Streamlit app with a supported leaf, a corrupt upload, and an optional manual demo label. Check the English and Kannada views.
+- [ ] Download a JSON backup, open a new browser session, and restore it. Confirm the imported records appear once, the timeline order is correct, and thumbnails remain session-only.
+- [ ] Confirm manual demo labels stay outside the AI confidence average and the filtered CSV matches the dashboard.
+- [ ] Check the release points to the intended tested commit and review the notes before publishing.
 
-## Before tagging
+## Scope
 
-- [ ] Review the pull requests for [validation](https://github.com/leelaprasadkr/CropCare---AI/issues/1), [persistent records](https://github.com/leelaprasadkr/CropCare---AI/issues/3), and [analytics](https://github.com/leelaprasadkr/CropCare---AI/issues/2). Each PR needs its own test evidence and a genuine peer review.
-- [ ] Confirm whether the persistence PR changes the source labels or record schema. Adapt the analytics input to match and verify manual choices are still excluded from the model confidence average.
-- [ ] Run the full test suite from a clean checkout. Exercise one valid leaf, one corrupt upload, and one manual demo label. Confirm the expected history counts and check both language settings.
-- [ ] Verify record reload behavior after restart and confirm one user cannot see another user's records. Check that declined uploads create no history or stored records.
-- [ ] Download a filtered CSV and open it to confirm it matches the visible filters.
-- [ ] Verify the deployed app loads the intended validator, disease model and class map. Update the screenshots and milestone evidence if the merged UI changes.
-- [ ] After peer review and successful integration, publish v1.0 from the verified main commit with the test results and known limitations.
+History backups are opt-in and kept on the user's device. Optimizer experiments have synthetic smoke-test coverage. Full-dataset optimizer comparisons remain separate from this release.
 
-## AI-use declaration
-
-OpenAI Codex assisted with the M4 implementation, tests, documentation, and verification. Test results should be attributed to the environment and commands that produced them. A teammate should record their own review in the pull request.
+OpenAI Codex assisted with implementation, tests and documentation. Teammates record any review or verification they personally perform.
