@@ -16,6 +16,7 @@ from history_records import (
     ModelPredictionRecord,
     RecordStoreError,
     append_history,
+    timeline_positions,
     dumps as dump_history,
     restore_history,
 )
@@ -1556,7 +1557,7 @@ if st.session_state.history:
     extras = st.session_state.history_extra
     items = ""
 
-    for position in range(len(st.session_state.history) - 1, -1, -1):
+    for position in timeline_positions(len(st.session_state.history), extras):
 
         record = st.session_state.history[position]
         extra = extras[position] if position < len(extras) else {}

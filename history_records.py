@@ -20,7 +20,7 @@ import os
 import tempfile
 import uuid
 from dataclasses import asdict, dataclass, field, fields
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -262,6 +262,21 @@ def append_history(state, records, thumbnail=None):
     state["records"].extend(records)
     state["history"].extend(rows)
     state["history_extra"].extend(extras)
+
+
+def timeline_positions(row_count, extras):
+    """Return newest-first timeline positions with stable ordering for legacy rows."""
+    def timestamp(index):
+        raw = extras[index].get("created_at") if index < len(extras) else None
+        if not raw:
+            return float("-inf")
+        parsed = datetime.fromisoformat(raw)
+        # Treat legacy timestamps without an offset as UTC.
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return (parsed - datetime(1970, 1, 1, tzinfo=timezone.utc)).total_seconds()
+
+    return sorted(range(row_count), key=lambda index: (timestamp(index), index), reverse=True)
 
 
 def restore_history(state, data, upload_id):
