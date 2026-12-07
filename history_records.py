@@ -197,12 +197,20 @@ def loads(text):
     return records
 
 
+def check_import_size(data):
+    """Apply the same size bound to local files and browser uploads."""
+    if len(data) > MAX_IMPORT_BYTES:
+        raise MalformedRecordFileError("The history file is larger than 1 MB.")
+
+
 def load_records(path):
     """Read records from ``path``; a missing file means no records yet."""
     try:
-        data = Path(path).read_bytes()
+        with Path(path).open("rb") as stream:
+            data = stream.read(MAX_IMPORT_BYTES + 1)
     except FileNotFoundError:
         return []
+    check_import_size(data)
     return loads(data)
 
 
@@ -246,8 +254,7 @@ def restore_history(state, data, upload_id):
     """
     if upload_id in state["imported_uploads"]:
         return None
-    if len(data) > MAX_IMPORT_BYTES:
-        raise MalformedRecordFileError("The history file is larger than 1 MB.")
+    check_import_size(data)
     added = new_records(state["records"], loads(data))
     for record in added:
         state["records"].append(record)
