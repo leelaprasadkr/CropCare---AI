@@ -223,6 +223,9 @@ def save_records(path, records):
     path = Path(path)
     load_records(path)
     text = dumps(records)
+    data = text.encode("utf-8")
+    check_import_size(data)
+    loads(data)
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
