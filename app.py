@@ -1644,9 +1644,9 @@ with st.expander("Save or restore history"):
                 st.rerun()
             elif added == 0:
                 st.info("Every analysis in this file is already in the history.")
-    restore_notice = st.session_state.pop("restore_notice", None)
-    if restore_notice:
-        st.success(restore_notice)
+restore_notice = st.session_state.pop("restore_notice", None)
+if restore_notice:
+    st.success(restore_notice)
 
 
 with st.container(key="session_analytics"):
