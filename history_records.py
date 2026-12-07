@@ -173,7 +173,8 @@ def loads(text):
         raise MalformedRecordFileError("The file is not valid JSON.") from error
     if not isinstance(document, dict) or document.get("schema") != SCHEMA:
         raise MalformedRecordFileError("This is not a CropCare history file.")
-    if document.get("schema_version") != SCHEMA_VERSION:
+    version = document.get("schema_version")
+    if type(version) is not int or version != SCHEMA_VERSION:
         raise UnsupportedSchemaVersionError(
             f"Unsupported history schema version {document.get('schema_version')!r}; "
             f"this app reads version {SCHEMA_VERSION}."
