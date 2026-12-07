@@ -833,7 +833,7 @@ is_kannada = language == "ಕನ್ನಡ"
 section(
     "Process",
     "From leaf to report in three steps",
-    "Everything runs on a single photograph. Nothing is stored beyond this browser session.",
+    "Analyse a single photograph. History stays in this session unless you download your own copy.",
     anchor="how"
 )
 
@@ -1612,9 +1612,8 @@ else:
 # to the server or shared between visitors.
 with st.expander("Save or restore history"):
     st.caption(
-        "History is kept only in this browser session and is lost when the page "
-        "is refreshed or the app restarts. Download it to keep a copy on your "
-        "device and restore it here later. Images are not included."
+        "Download a JSON backup to reopen your analyses after a refresh or restart. "
+        "The file contains analysis details and excludes the uploaded photographs."
     )
     history_data = dump_history(st.session_state.records).encode("utf-8")
     history_too_large = len(history_data) > MAX_IMPORT_BYTES
