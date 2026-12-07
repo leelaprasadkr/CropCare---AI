@@ -143,7 +143,8 @@ def record_from_dict(data):
     if not isinstance(data, dict):
         raise MalformedRecordFileError("Each record must be a JSON object.")
     data = dict(data)
-    cls = RECORD_TYPES.get(data.pop("label_source", None))
+    source = data.pop("label_source", None)
+    cls = RECORD_TYPES.get(source) if isinstance(source, str) else None
     if cls is None:
         raise MalformedRecordFileError("A record has a missing or unknown label_source.")
     expected = {item.name for item in fields(cls)}
