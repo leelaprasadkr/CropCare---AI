@@ -15,6 +15,13 @@ REVA University
 | Shayan Shareef | R25EV048 | [Shayanshareef-dev](https://github.com/Shayanshareef-dev) |
 | Shreyas R Kamath | R25EV050 | [Shreyaskamath1921](https://github.com/Shreyaskamath1921) |
 
+### Team charter
+
+- **Goal:** Deliver a runnable Python course project that screens leaf images, explains model results, and lets users review their session history.
+- **Contributions:** Leela established the repository and original app. Nisha contributed input validation. Shayan contributed the observation classes and file persistence. Shreyas contributed analytics, documentation, persistence follow-ups, and release preparation.
+- **Workflow:** Link work to GitHub issues, use feature branches and pull requests, record actual test results and peer feedback, and preserve individual commit authorship.
+- **AI use:** Codex assisted with analytics, optimizer experiments, persistence follow-ups, testing, and documentation. See the linked pull requests and their commit messages for attribution. Individual reviews and viva explanations are the responsibility of each team member.
+
 ## What this project does
 
 CropCare AI is a Python course project that analyses leaf photographs from nine crops and predicts one of 33 crop-health classes. The Streamlit app accepts an image, runs crop screening and MobileNetV2 classification, and displays the predicted condition, confidence, top alternatives and session history. The M1 console exercise remains available through `main.py`.
@@ -27,6 +34,7 @@ CropCare AI is a Python course project that analyses leaf photographs from nine 
 - Keep model files and their class-name mapping in the repository.
 - Review recent analyses in the session history and explore them in the analytics panel.
 - Filter activity by predicted crop and label source, then download the filtered data as CSV.
+- Download a private JSON history backup and restore it in a later session. Backups exclude uploaded images.
 
 ## Technologies used
 
@@ -59,10 +67,13 @@ CropCare---AI/
 ├── history_analytics.py       # Session data, filters and summaries
 ├── history_charts.py          # Matplotlib chart
 ├── history_dashboard.py       # Streamlit analytics controls
+├── history_records.py         # Observation classes and JSON backup and restore
+├── validation.py              # Upload validation and custom exceptions
 ├── train_cropcare.py          # Optional MobileNetV2 training experiments
 ├── training_optimizers.py     # Eight Keras optimizer options
 ├── tests/                     # Analytics and Streamlit checks
 ├── requirements.txt
+├── requirements-dev.txt       # App dependencies plus pytest
 ├── run_cropcare.bat          # Windows launcher (expects a local venv/)
 ├── models/
 │   ├── best_cropcare_model.keras
@@ -205,7 +216,7 @@ For the eight optimizer options and evaluation procedure, see [Training experime
 - [x] **README team table:** names, SRNs and GitHub usernames added; verify all handles with the team before submission.
 - [x] **M3 — Reliability and persistent records:** upload validation, record subclasses and JSON backup and restore are merged into `main`.
 - [x] **M4 — Analytics:** bilingual session analytics, charting and filtered CSV are merged into `main`.
-- [ ] **Release verification:** record a teammate's review and verify the app on its deployment before publishing the patch release.
+- [ ] **Assessment evidence:** record genuine teammate feedback and complete the individual portfolio and profile requirements.
 - [ ] **Team contribution:** every group member must make at least one meaningful commit under their own GitHub account.
 - [ ] **Submission check:** push all required files and verify that the repository is visible on GitHub.
 
