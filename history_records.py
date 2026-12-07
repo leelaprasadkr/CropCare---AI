@@ -20,7 +20,7 @@ import os
 import tempfile
 import uuid
 from dataclasses import asdict, dataclass, field, fields
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -143,7 +143,8 @@ def record_from_dict(data):
     if not isinstance(data, dict):
         raise MalformedRecordFileError("Each record must be a JSON object.")
     data = dict(data)
-    cls = RECORD_TYPES.get(data.pop("label_source", None))
+    source = data.pop("label_source", None)
+    cls = RECORD_TYPES.get(source) if isinstance(source, str) else None
     if cls is None:
         raise MalformedRecordFileError("A record has a missing or unknown label_source.")
     expected = {item.name for item in fields(cls)}
@@ -164,15 +165,25 @@ def dumps(records):
     )
 
 
+def _unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise MalformedRecordFileError(f"The history file repeats the field {key!r}.")
+        obj[key] = value
+    return obj
+
+
 def loads(text):
     """Parse a versioned JSON document (str or bytes) into records."""
     try:
-        document = json.loads(text)
-    except (TypeError, ValueError) as error:
+        document = json.loads(text, object_pairs_hook=_unique_object)
+    except (TypeError, ValueError, RecursionError) as error:
         raise MalformedRecordFileError("The file is not valid JSON.") from error
     if not isinstance(document, dict) or document.get("schema") != SCHEMA:
         raise MalformedRecordFileError("This is not a CropCare history file.")
-    if document.get("schema_version") != SCHEMA_VERSION:
+    version = document.get("schema_version")
+    if type(version) is not int or version != SCHEMA_VERSION:
         raise UnsupportedSchemaVersionError(
             f"Unsupported history schema version {document.get('schema_version')!r}; "
             f"this app reads version {SCHEMA_VERSION}."
@@ -186,12 +197,20 @@ def loads(text):
     return records
 
 
+def check_import_size(data):
+    """Apply the same size bound to local files and browser uploads."""
+    if len(data) > MAX_IMPORT_BYTES:
+        raise MalformedRecordFileError("The history file is larger than 1 MB.")
+
+
 def load_records(path):
     """Read records from ``path``; a missing file means no records yet."""
     try:
-        data = Path(path).read_bytes()
+        with Path(path).open("rb") as stream:
+            data = stream.read(MAX_IMPORT_BYTES + 1)
     except FileNotFoundError:
         return []
+    check_import_size(data)
     return loads(data)
 
 
@@ -204,6 +223,9 @@ def save_records(path, records):
     path = Path(path)
     load_records(path)
     text = dumps(records)
+    data = text.encode("utf-8")
+    check_import_size(data)
+    loads(data)
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
@@ -219,7 +241,42 @@ def save_records(path, records):
 def new_records(existing, incoming):
     """Return the incoming records whose IDs are not already present."""
     seen = {record.record_id for record in existing}
-    return [record for record in incoming if record.record_id not in seen]
+    additions = []
+    for record in incoming:
+        if record.record_id not in seen:
+            additions.append(record)
+            seen.add(record.record_id)
+    return additions
+
+
+def append_history(state, records, thumbnail=None):
+    """Stage all history views before appending them together."""
+    records = list(records)
+    rows = [record.to_history_row() for record in records]
+    extras = [
+        {"time": record.display_time(), "created_at": record.created_at}
+        for record in records
+    ]
+    if thumbnail is not None:
+        extras[0]["thumb"] = thumbnail
+    state["records"].extend(records)
+    state["history"].extend(rows)
+    state["history_extra"].extend(extras)
+
+
+def timeline_positions(row_count, extras):
+    """Return newest-first timeline positions with stable ordering for legacy rows."""
+    def timestamp(index):
+        raw = extras[index].get("created_at") if index < len(extras) else None
+        if not raw:
+            return float("-inf")
+        parsed = datetime.fromisoformat(raw)
+        # Treat legacy timestamps without an offset as UTC.
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return (parsed - datetime(1970, 1, 1, tzinfo=timezone.utc)).total_seconds()
+
+    return sorted(range(row_count), key=lambda index: (timestamp(index), index), reverse=True)
 
 
 def restore_history(state, data, upload_id):
@@ -235,13 +292,9 @@ def restore_history(state, data, upload_id):
     """
     if upload_id in state["imported_uploads"]:
         return None
-    if len(data) > MAX_IMPORT_BYTES:
-        raise MalformedRecordFileError("The history file is larger than 1 MB.")
+    check_import_size(data)
     added = new_records(state["records"], loads(data))
-    for record in added:
-        state["records"].append(record)
-        state["history"].append(record.to_history_row())
-        state["history_extra"].append({"time": record.display_time()})
+    append_history(state, added)
     state["imported_uploads"].append(upload_id)
     return len(added)
 

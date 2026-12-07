@@ -15,6 +15,9 @@ from history_records import (
     ManualLabelRecord,
     ModelPredictionRecord,
     RecordStoreError,
+    MAX_IMPORT_BYTES,
+    append_history,
+    timeline_positions,
     dumps as dump_history,
     restore_history,
 )
@@ -830,7 +833,7 @@ is_kannada = language == "ಕನ್ನಡ"
 section(
     "Process",
     "From leaf to report in three steps",
-    "Everything runs on a single photograph. Nothing is stored beyond this browser session.",
+    "Analyse a single photograph. History stays in this session unless you download your own copy.",
     anchor="how"
 )
 
@@ -1244,19 +1247,16 @@ if image is not None:
                 if manual_correction_used
                 else ModelPredictionRecord(**record_fields)
             )
-            st.session_state.records.append(record)
-            st.session_state.history.append(record.to_history_row())
-
             # Display-only extras for the timeline (thumbnail and the time
             # this prediction was recorded). Not used by any model logic.
             thumb = image.copy()
             thumb.thumbnail((120, 120))
             thumb_buffer = io.BytesIO()
             thumb.save(thumb_buffer, format="JPEG", quality=80)
-            st.session_state.history_extra.append({
-                "thumb": base64.b64encode(thumb_buffer.getvalue()).decode("ascii"),
-                "time": analysed_at.strftime("%d %b %Y, %H:%M"),
-            })
+            append_history(
+                st.session_state, [record],
+                thumbnail=base64.b64encode(thumb_buffer.getvalue()).decode("ascii"),
+            )
 
     except Exception as error:
 
@@ -1558,7 +1558,7 @@ if st.session_state.history:
     extras = st.session_state.history_extra
     items = ""
 
-    for position in range(len(st.session_state.history) - 1, -1, -1):
+    for position in timeline_positions(len(st.session_state.history), extras):
 
         record = st.session_state.history[position]
         extra = extras[position] if position < len(extras) else {}
@@ -1612,16 +1612,19 @@ else:
 # to the server or shared between visitors.
 with st.expander("Save or restore history"):
     st.caption(
-        "History is kept only in this browser session and is lost when the page "
-        "is refreshed or the app restarts. Download it to keep a copy on your "
-        "device and restore it here later. Images are not included."
+        "Download a JSON backup to reopen your analyses after a refresh or restart. "
+        "The file contains analysis details and excludes the uploaded photographs."
     )
+    history_data = dump_history(st.session_state.records).encode("utf-8")
+    history_too_large = len(history_data) > MAX_IMPORT_BYTES
+    if history_too_large:
+        st.warning("This history exceeds the 1 MB restore limit. Export the analytics CSV to keep a summary.")
     st.download_button(
         "Download history (JSON)",
-        dump_history(st.session_state.records),
+        history_data,
         file_name="cropcare-history.json",
         mime="application/json",
-        disabled=not st.session_state.records,
+        disabled=not st.session_state.records or history_too_large,
     )
     saved_history = st.file_uploader(
         "Restore a downloaded history file", type=["json"], key="history_import"
