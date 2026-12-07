@@ -145,3 +145,14 @@ empty.
 
 **Not verified here:** how the new expander looks in a real browser. Check its
 placement and click the actual download button manually.
+
+## Backup validation
+
+The browser and local file reader enforce the same 1 MB limit before parsing.
+Files with duplicate JSON keys, invalid source types or a non-integer schema
+version are rejected. A failed validation leaves the current session or
+previous local file intact.
+
+The timeline uses the original analysis timestamps from restored records.
+Thumbnails live only in the session that created them. The browser does not
+automatically save files to the server.
