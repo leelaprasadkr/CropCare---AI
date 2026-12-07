@@ -241,7 +241,12 @@ def save_records(path, records):
 def new_records(existing, incoming):
     """Return the incoming records whose IDs are not already present."""
     seen = {record.record_id for record in existing}
-    return [record for record in incoming if record.record_id not in seen]
+    additions = []
+    for record in incoming:
+        if record.record_id not in seen:
+            additions.append(record)
+            seen.add(record.record_id)
+    return additions
 
 
 def restore_history(state, data, upload_id):
