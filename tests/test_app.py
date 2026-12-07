@@ -8,7 +8,9 @@ import unittest
 from streamlit.testing.v1 import AppTest
 
 from history_analytics import MANUAL, MODEL
+from history_records import dumps as dump_history, restore_history
 from test_history_analytics import record
+from test_history_records import manual_record, model_record
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -55,6 +57,40 @@ class AppHistoryTests(unittest.TestCase):
         self.assertEqual(self.app.session_state["history"], [])
         self.assertIn("Run a leaf analysis", self.app.info[-1].value)
 
+
+    def test_saved_records_restore_into_a_new_session_and_clear_with_history(self):
+        records = [model_record(), manual_record()]
+        saved = dump_history(records)
+        # A new AppTest is a separate session, as after a restart.
+        self.app.run()
+        self.assertEqual(self.app.session_state["records"], [])
+        self.assertTrue(self._history_download().disabled)
+        added = restore_history(self.app.session_state, saved.encode("utf-8"), "upload-1")
+        self.assertEqual(added, 2)
+        self.app.run()
+        self.assertFalse(self.app.exception)
+        self.assertFalse(self._history_download().disabled)
+        self.assertEqual(self.app.session_state["history"], [r.to_history_row() for r in records])
+        self.assertEqual([metric.value for metric in self.app.metric][-4:], ["2", "1", "1", "81.2%"])
+        self.assertEqual(dump_history(self.app.session_state["records"]), saved)
+        self.app.session_state["restore_notice"] = "Restored 2 analyses from the file."
+        self.app.run()
+        self.assertIn("Restored 2 analyses", self.app.success[-1].value)
+        self.app.run()
+        self.assertFalse(any("Restored" in element.value for element in self.app.success))
+        other = AppTest.from_file(str(APP), default_timeout=150)
+        other.run()
+        self.assertEqual(other.session_state["records"], [])
+        self.assertEqual(other.session_state["history"], [])
+        next(button for button in self.app.button if button.label == "Clear History").click().run()
+        self.assertFalse(self.app.exception)
+        self.assertEqual(self.app.session_state["records"], [])
+
+    def _history_download(self):
+        return next(
+            element for element in self.app.get("download_button")
+            if element.proto.label == "Download history (JSON)"
+        )
 
     def _download_csv(self):
         for element in self.app.markdown:

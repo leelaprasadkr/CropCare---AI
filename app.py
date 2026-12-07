@@ -11,6 +11,13 @@ import streamlit as st
 import tensorflow as tf
 from PIL import Image
 from history_dashboard import render_history_dashboard
+from history_records import (
+    ManualLabelRecord,
+    ModelPredictionRecord,
+    RecordStoreError,
+    dumps as dump_history,
+    restore_history,
+)
 from validation import (
     ValidationError,
     validate_uploaded_image,
@@ -904,6 +911,13 @@ if "history" not in st.session_state:
 if "history_extra" not in st.session_state:
     st.session_state.history_extra = []
 
+# Versioned records behind each history row, used to download and restore
+# the history. "imported_uploads" stops a restored file being added twice.
+if "records" not in st.session_state:
+    st.session_state.records = []
+if "imported_uploads" not in st.session_state:
+    st.session_state.imported_uploads = []
+
 # The most recent analysis, kept so the report survives a language change.
 if "last_result" not in st.session_state:
     st.session_state.last_result = None
@@ -1215,13 +1229,23 @@ if image is not None:
             # HISTORY
             # ------------------------------------------
 
-            st.session_state.history.append({
-                "AI crop prediction": ai_info["crop"],
-                "AI condition prediction": ai_info["status"],
-                "AI confidence": f"{confidence_percent:.2f}%",
-                "Displayed demo label": display_info["status"],
-                "Label source": "Manual verification" if manual_correction_used else "AI model"
-            })
+            # The record keeps the original prediction and score; a manual
+            # demo label is stored beside it, never in place of it.
+            record_fields = dict(
+                crop=ai_info["crop"],
+                condition=ai_info["status"],
+                predicted_class=predicted_class,
+                model_score=confidence,
+                displayed_label=display_info["status"],
+                created_at=analysed_at.astimezone().isoformat(timespec="seconds"),
+            )
+            record = (
+                ManualLabelRecord(manual_class=final_class, **record_fields)
+                if manual_correction_used
+                else ModelPredictionRecord(**record_fields)
+            )
+            st.session_state.records.append(record)
+            st.session_state.history.append(record.to_history_row())
 
             # Display-only extras for the timeline (thumbnail and the time
             # this prediction was recorded). Not used by any model logic.
@@ -1576,11 +1600,50 @@ if st.session_state.history:
     if st.button("Clear History"):
         st.session_state.history = []
         st.session_state.history_extra = []
+        st.session_state.records = []
         st.session_state.last_result = None
         st.rerun()
 
 else:
     html('<div class="empty">No predictions yet. Upload a leaf above to run your first analysis.</div>')
+
+# History lives only in this browser session. Saving is opt-in: the user
+# downloads their own file and restores it later, so no records are written
+# to the server or shared between visitors.
+with st.expander("Save or restore history"):
+    st.caption(
+        "History is kept only in this browser session and is lost when the page "
+        "is refreshed or the app restarts. Download it to keep a copy on your "
+        "device and restore it here later. Images are not included."
+    )
+    st.download_button(
+        "Download history (JSON)",
+        dump_history(st.session_state.records),
+        file_name="cropcare-history.json",
+        mime="application/json",
+        disabled=not st.session_state.records,
+    )
+    saved_history = st.file_uploader(
+        "Restore a downloaded history file", type=["json"], key="history_import"
+    )
+    if saved_history is not None:
+        try:
+            added = restore_history(
+                st.session_state, saved_history.getvalue(), saved_history.file_id
+            )
+        except RecordStoreError as error:
+            st.error(f"Could not restore this history file. {error}")
+        else:
+            if added:
+                # Rerun so the timeline, analytics and sidebar include the
+                # restored rows; the notice is shown once after that rerun.
+                st.session_state.restore_notice = f"Restored {added} analyses from the file."
+                st.rerun()
+            elif added == 0:
+                st.info("Every analysis in this file is already in the history.")
+    restore_notice = st.session_state.pop("restore_notice", None)
+    if restore_notice:
+        st.success(restore_notice)
 
 
 with st.container(key="session_analytics"):
