@@ -249,6 +249,21 @@ def new_records(existing, incoming):
     return additions
 
 
+def append_history(state, records, thumbnail=None):
+    """Stage all history views before appending them together."""
+    records = list(records)
+    rows = [record.to_history_row() for record in records]
+    extras = [
+        {"time": record.display_time(), "created_at": record.created_at}
+        for record in records
+    ]
+    if thumbnail is not None:
+        extras[0]["thumb"] = thumbnail
+    state["records"].extend(records)
+    state["history"].extend(rows)
+    state["history_extra"].extend(extras)
+
+
 def restore_history(state, data, upload_id):
     """Add a downloaded history file to this session once.
 
@@ -264,10 +279,7 @@ def restore_history(state, data, upload_id):
         return None
     check_import_size(data)
     added = new_records(state["records"], loads(data))
-    for record in added:
-        state["records"].append(record)
-        state["history"].append(record.to_history_row())
-        state["history_extra"].append({"time": record.display_time()})
+    append_history(state, added)
     state["imported_uploads"].append(upload_id)
     return len(added)
 

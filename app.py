@@ -15,6 +15,7 @@ from history_records import (
     ManualLabelRecord,
     ModelPredictionRecord,
     RecordStoreError,
+    append_history,
     dumps as dump_history,
     restore_history,
 )
@@ -1244,19 +1245,16 @@ if image is not None:
                 if manual_correction_used
                 else ModelPredictionRecord(**record_fields)
             )
-            st.session_state.records.append(record)
-            st.session_state.history.append(record.to_history_row())
-
             # Display-only extras for the timeline (thumbnail and the time
             # this prediction was recorded). Not used by any model logic.
             thumb = image.copy()
             thumb.thumbnail((120, 120))
             thumb_buffer = io.BytesIO()
             thumb.save(thumb_buffer, format="JPEG", quality=80)
-            st.session_state.history_extra.append({
-                "thumb": base64.b64encode(thumb_buffer.getvalue()).decode("ascii"),
-                "time": analysed_at.strftime("%d %b %Y, %H:%M"),
-            })
+            append_history(
+                st.session_state, [record],
+                thumbnail=base64.b64encode(thumb_buffer.getvalue()).decode("ascii"),
+            )
 
     except Exception as error:
 
