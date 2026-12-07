@@ -165,11 +165,20 @@ def dumps(records):
     )
 
 
+def _unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise MalformedRecordFileError(f"The history file repeats the field {key!r}.")
+        obj[key] = value
+    return obj
+
+
 def loads(text):
     """Parse a versioned JSON document (str or bytes) into records."""
     try:
-        document = json.loads(text)
-    except (TypeError, ValueError) as error:
+        document = json.loads(text, object_pairs_hook=_unique_object)
+    except (TypeError, ValueError, RecursionError) as error:
         raise MalformedRecordFileError("The file is not valid JSON.") from error
     if not isinstance(document, dict) or document.get("schema") != SCHEMA:
         raise MalformedRecordFileError("This is not a CropCare history file.")
