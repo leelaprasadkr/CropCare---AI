@@ -15,6 +15,7 @@ from history_records import (
     ManualLabelRecord,
     ModelPredictionRecord,
     RecordStoreError,
+    MAX_IMPORT_BYTES,
     append_history,
     timeline_positions,
     dumps as dump_history,
@@ -1615,12 +1616,16 @@ with st.expander("Save or restore history"):
         "is refreshed or the app restarts. Download it to keep a copy on your "
         "device and restore it here later. Images are not included."
     )
+    history_data = dump_history(st.session_state.records).encode("utf-8")
+    history_too_large = len(history_data) > MAX_IMPORT_BYTES
+    if history_too_large:
+        st.warning("This history exceeds the 1 MB restore limit. Export the analytics CSV to keep a summary.")
     st.download_button(
         "Download history (JSON)",
-        dump_history(st.session_state.records),
+        history_data,
         file_name="cropcare-history.json",
         mime="application/json",
-        disabled=not st.session_state.records,
+        disabled=not st.session_state.records or history_too_large,
     )
     saved_history = st.file_uploader(
         "Restore a downloaded history file", type=["json"], key="history_import"
