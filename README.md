@@ -15,6 +15,13 @@ REVA University
 | Shayan Shareef | R25EV048 | [Shayanshareef-dev](https://github.com/Shayanshareef-dev) |
 | Shreyas R Kamath | R25EV050 | [Shreyaskamath1921](https://github.com/Shreyaskamath1921) |
 
+### Team charter
+
+- **Goal:** Deliver a runnable Python course project that screens leaf images, explains model results, and lets users review their session history.
+- **Contributions:** Leela established the repository and original app. Nisha contributed input validation. Shayan contributed the observation classes and file persistence. Shreyas contributed analytics, documentation, persistence follow-ups, and release preparation.
+- **Workflow:** Link work to GitHub issues, use feature branches and pull requests, record actual test results and peer feedback, and preserve individual commit authorship.
+- **AI use:** Codex assisted with analytics, optimizer experiments, persistence follow-ups, testing, and documentation. See the linked pull requests and their commit messages for attribution. Individual reviews and viva explanations are the responsibility of each team member.
+
 ## What this project does
 
 CropCare AI is a Python course project that analyses leaf photographs from nine crops and predicts one of 33 crop-health classes. The Streamlit app accepts an image, runs crop screening and MobileNetV2 classification, and displays the predicted condition, confidence, top alternatives and session history. The M1 console exercise remains available through `main.py`.
@@ -27,6 +34,7 @@ CropCare AI is a Python course project that analyses leaf photographs from nine 
 - Keep model files and their class-name mapping in the repository.
 - Review recent analyses in the session history and explore them in the analytics panel.
 - Filter activity by predicted crop and label source, then download the filtered data as CSV.
+- Download a private JSON history backup and restore it in a later session. Backups exclude uploaded images.
 
 ## Technologies used
 
@@ -59,10 +67,13 @@ CropCare---AI/
 ├── history_analytics.py       # Session data, filters and summaries
 ├── history_charts.py          # Matplotlib chart
 ├── history_dashboard.py       # Streamlit analytics controls
+├── history_records.py         # Observation classes and JSON backup and restore
+├── validation.py              # Upload validation and custom exceptions
 ├── train_cropcare.py          # Optional MobileNetV2 training experiments
 ├── training_optimizers.py     # Eight Keras optimizer options
 ├── tests/                     # Analytics and Streamlit checks
 ├── requirements.txt
+├── requirements-dev.txt       # App dependencies plus pytest
 ├── run_cropcare.bat          # Windows launcher (expects a local venv/)
 ├── models/
 │   ├── best_cropcare_model.keras
@@ -178,10 +189,11 @@ The screenshots show the running app after two analyses of a synthetic test imag
 From the repository root with the virtual environment active:
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-The tests cover aggregation, filtered totals, unknown and empty records, confidence handling, chart counts, and Streamlit state changes. See [release preparation](docs/release-checklist.md) for the checks that must be rerun after the M3 branches are integrated.
+The suite covers upload validation, history backup and restore, analytics, Streamlit session state and optimizer smoke tests. See the [release checklist](docs/release-checklist.md) for the deployed-app checks.
 
 ## Models and class labels
 
@@ -202,8 +214,9 @@ For the eight optimizer options and evaluation procedure, see [Training experime
 - [x] **M0 — Repository setup:** project repository and initial application assets are present.
 - [x] **M1 — Working console program:** `main.py` records crop-health observations, applies transparent rule-based risk guidance, stores entries in a list of dictionaries, and prints a formatted report. It uses only Unit 1 constructs and contains no functions, classes or imports.
 - [x] **README team table:** names, SRNs and GitHub usernames added; verify all handles with the team before submission.
-- [ ] **M3 — Reliability and persistent records:** validate and review the separate validation and persistence pull requests.
-- [ ] **M4 — Analytics and handoff:** review the analytics pull request, rerun integrated checks after M3, and prepare the release.
+- [x] **M3 — Reliability and persistent records:** upload validation, record subclasses and JSON backup and restore are merged into `main`.
+- [x] **M4 — Analytics:** bilingual session analytics, charting and filtered CSV are merged into `main`.
+- [ ] **Assessment evidence:** record genuine teammate feedback and complete the individual portfolio and profile requirements.
 - [ ] **Team contribution:** every group member must make at least one meaningful commit under their own GitHub account.
 - [ ] **Submission check:** push all required files and verify that the repository is visible on GitHub.
 
