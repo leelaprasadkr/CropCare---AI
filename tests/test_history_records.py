@@ -113,6 +113,23 @@ class SerializationTests(unittest.TestCase):
             with self.subTest(name), self.assertRaises(MalformedRecordFileError):
                 hr.loads(text)
 
+    def test_invalid_source_types_are_import_errors(self):
+        for source in ([], {}, 123, None):
+            with self.subTest(source=source), self.assertRaises(MalformedRecordFileError):
+                hr.record_from_dict({**model_record().to_dict(), "label_source": source})
+
+    def test_json_rejects_duplicate_keys_and_excessive_nesting(self):
+        for payload in ('{"schema": 1, "schema": 2}', '[' * 1200 + ']' * 1200):
+            with self.subTest(length=len(payload)), self.assertRaises(MalformedRecordFileError):
+                hr.loads(payload)
+
+    def test_boolean_and_floating_schema_versions_are_rejected(self):
+        for version in (True, 1.0):
+            document = json.loads(hr.dumps([]))
+            document["schema_version"] = version
+            with self.subTest(version=version), self.assertRaises(UnsupportedSchemaVersionError):
+                hr.loads(json.dumps(document))
+
     def test_unknown_version_is_reported_separately(self):
         text = hr.dumps([]).replace('"schema_version": 1', '"schema_version": 2')
         with self.assertRaises(UnsupportedSchemaVersionError):
@@ -187,6 +204,23 @@ class FileStorageTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), before)
         self.assertEqual(os.listdir(self.folder.name), ["history.json"])
 
+    def test_invalid_or_oversized_input_preserves_previous_file(self):
+        record = model_record()
+        hr.save_records(self.path, [record])
+        previous = self.path.read_bytes()
+        long_record = model_record(crop="a" * hr.MAX_IMPORT_BYTES)
+        for batch in ([record, record], [long_record]):
+            with self.assertRaises(MalformedRecordFileError):
+                hr.save_records(self.path, batch)
+            self.assertEqual(self.path.read_bytes(), previous)
+
+    def test_oversized_file_is_rejected_before_parsing(self):
+        self.path.write_bytes(b" " * (hr.MAX_IMPORT_BYTES + 1))
+        with mock.patch.object(hr, "loads") as parse:
+            with self.assertRaisesRegex(MalformedRecordFileError, "1 MB"):
+                hr.load_records(self.path)
+        parse.assert_not_called()
+
     def test_save_replaces_a_valid_file(self):
         hr.save_records(self.path, [model_record()])
         latest = [manual_record()]
@@ -223,6 +257,20 @@ class RestoreHistoryTests(unittest.TestCase):
                 hr.restore_history(state, data, "bad")
         self.assertEqual(len(state["records"]), 1)
         self.assertEqual(state["imported_uploads"], [])
+
+    def test_duplicate_ids_in_incoming_batch_are_ignored(self):
+        record = model_record()
+        self.assertEqual(hr.new_records([], [record, record]), [record])
+
+    def test_imported_records_sort_by_absolute_time_with_legacy_fallback(self):
+        state = empty_state()
+        newer = model_record(created_at="2026-12-07T09:00:00+00:00")
+        older = manual_record(created_at="2026-12-07T12:00:00+05:30")
+        hr.append_history(state, [newer], thumbnail="session-only")
+        hr.restore_history(state, hr.dumps([older]), "older-file")
+        self.assertEqual(hr.timeline_positions(3, state["history_extra"]), [0, 1, 2])
+        self.assertEqual(state["history_extra"][0]["thumb"], "session-only")
+        self.assertNotIn("thumb", state["history_extra"][1])
 
     def test_sessions_do_not_share_records(self):
         first, second = empty_state(), empty_state()
