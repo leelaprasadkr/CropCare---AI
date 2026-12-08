@@ -1,4 +1,5 @@
 import base64
+import csv
 import io
 import json
 import math
@@ -22,6 +23,17 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# Keep the selected page language in Streamlit's session state. Streamlit
+# reruns the script when the selector changes; cached models and prediction
+# history therefore remain available across the rerun.
+language = st.session_state.get("page_language", "English")
+is_kannada = language == "ಕನ್ನಡ"
+
+
+def tx(english, kannada):
+    """Return presentation text in the selected page language."""
+    return kannada if is_kannada else english
 
 
 # ==================================================
@@ -224,6 +236,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--lime); outline-
 .demo-h { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; color: #fff; margin: 0 0 .3rem; }
 
 /* ---------- Native widgets on dark ---------- */
+.st-key-session_analytics [data-testid="stWidgetLabel"] p,
+.st-key-session_analytics [data-testid="stMetricLabel"] p,
+.st-key-session_analytics [data-testid="stMetricValue"] { color: var(--ivory); }
+.st-key-session_analytics [data-testid="stMetric"] { padding: .7rem .9rem; }
+.st-key-session_analytics [data-testid="stDataFrame"] { border: 1px solid var(--line); border-radius: 14px; }
+.st-key-session_analytics .stDownloadButton button { border-radius: 999px; }
 .stButton > button, [data-testid="stBaseButton-secondary"] { border-radius: 999px; font-weight: 700; padding: .7rem 1.5rem; color: var(--ivory); border: 1px solid rgba(255,255,255,.2); background: var(--glass-2); backdrop-filter: blur(12px); transition: all .25s var(--ease); }
 .stButton > button:hover, [data-testid="stBaseButton-secondary"]:hover { border-color: var(--lime); color: var(--lime); transform: translateY(-2px); }
 .stButton > button[kind="primary"], [data-testid="stBaseButton-primary"] { background: linear-gradient(135deg, #d6ff4a, #9fe870) !important; color: #06251a !important; border: none !important; padding: 1.1rem 1.4rem; font-size: 1.08rem; box-shadow: 0 18px 44px -10px rgba(198,244,50,.6), inset 0 1px 0 rgba(255,255,255,.65); }
@@ -433,7 +451,7 @@ def image_to_data_uri(img, max_side=900, quality=82):
 def viewport(src, left_text, right_text="", still=False):
     cls = "viewport still" if still else "viewport"
     return (
-        f'<div class="{cls}"><img src="{src}" alt="Leaf image">'
+        f'<div class="{cls}"><img src="{src}" alt="{tx("Leaf image", "ಎಲೆಯ ಚಿತ್ರ")}">'
         '<i class="vc tl"></i><i class="vc tr"></i><i class="vc bl"></i><i class="vc br"></i>'
         '<span class="scanband"></span>'
         f'<div class="vp-meta"><span>{left_text}</span><span>{right_text}</span></div></div>'
@@ -445,12 +463,12 @@ def viewport(src, left_text, right_text="", still=False):
 # ==================================================
 
 html(f"""
-<nav class="dock" aria-label="Quick navigation">
-    <a href="#home" target="_self">{ico('home')}<span>Home</span></a>
-    <a href="#how" target="_self">{ico('flow')}<span>Process</span></a>
-    <a href="#crops" target="_self">{ico('grid')}<span>Crops</span></a>
-    <a href="#detect" target="_self" class="primary">{ico('scan')}<span>Analyze</span></a>
-    <a href="#history" target="_self">{ico('clock')}<span>History</span></a>
+<nav class="dock" aria-label="{tx('Quick navigation', 'ತ್ವರಿತ ನ್ಯಾವಿಗೇಶನ್')}">
+    <a href="#home" target="_self">{ico('home')}<span>{tx('Home', 'ಮುಖಪುಟ')}</span></a>
+    <a href="#how" target="_self">{ico('flow')}<span>{tx('Process', 'ವಿಧಾನ')}</span></a>
+    <a href="#crops" target="_self">{ico('grid')}<span>{tx('Crops', 'ಬೆಳೆಗಳು')}</span></a>
+    <a href="#detect" target="_self" class="primary">{ico('scan')}<span>{tx('Analyze', 'ವಿಶ್ಲೇಷಿಸಿ')}</span></a>
+    <a href="#history" target="_self">{ico('clock')}<span>{tx('History', 'ಇತಿಹಾಸ')}</span></a>
 </nav>
 """)
 
@@ -503,7 +521,7 @@ def build_hero_scene():
         drops += dew_drop(dx, dy, r)
 
     return f"""
-    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Macro illustration of a dew-covered leaf in golden light">
+    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{tx('Macro illustration of a dew-covered leaf in golden light', 'ಚಿನ್ನದ ಬೆಳಕಿನಲ್ಲಿ ಇಬ್ಬನಿಯಿಂದ ಕೂಡಿದ ಎಲೆಯ ಚಿತ್ರಣ')}">
       <defs>
         <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#021510"/><stop offset=".55" stop-color="#0a3024"/><stop offset="1" stop-color="#14523b"/></linearGradient>
         <radialGradient id="sun" cx=".84" cy=".06" r=".75"><stop offset="0" stop-color="#f6ecaa" stop-opacity=".7"/><stop offset=".35" stop-color="#c6f432" stop-opacity=".16"/><stop offset="1" stop-color="#c6f432" stop-opacity="0"/></radialGradient>
@@ -555,7 +573,7 @@ def load_hero_photo(path_text):
 hero_photo = load_hero_photo(str(Path(__file__).resolve().parent / "assets" / "hero.jpg"))
 
 if hero_photo:
-    hero_scene = f'<img src="data:image/jpeg;base64,{hero_photo}" alt="Healthy crop leaves in the field">'
+    hero_scene = f'<img src="data:image/jpeg;base64,{hero_photo}" alt="{tx("Healthy crop leaves in the field", "ಹೊಲದಲ್ಲಿನ ಆರೋಗ್ಯಕರ ಬೆಳೆ ಎಲೆಗಳು")}">'
 else:
     hero_scene = build_hero_scene()
 
@@ -564,27 +582,25 @@ html(f"""
 <section class="hero2">
     <div class="scene">{hero_scene}</div>
     <div class="hero2-copy">
-        <span class="badge"><i></i>AI-powered crop care</span>
-        <h1>Protect every harvest <span>before the damage shows.</span></h1>
-        <p>CropCare AI studies a photograph of a single leaf from nine supported crops and
-        estimates its condition, with a confidence score, symptoms and general management
-        guidance in English and ಕನ್ನಡ. It supports local agricultural expertise and never replaces it.</p>
+        <span class="badge"><i></i>{tx('AI-powered crop care', 'ಕೃತಕ ಬುದ್ಧಿಮತ್ತೆ ಆಧಾರಿತ ಬೆಳೆ ಆರೈಕೆ')}</span>
+        <h1>{tx('Protect every harvest', 'ಪ್ರತಿ ಬೆಳೆಯನ್ನೂ ರಕ್ಷಿಸಿ')} <span>{tx('before the damage shows.', 'ಹಾನಿ ಕಾಣಿಸಿಕೊಳ್ಳುವ ಮೊದಲು.')}</span></h1>
+        <p>{tx('CropCare AI studies a photograph of a single leaf from nine supported crops and estimates its condition, with a confidence score, symptoms and general management guidance. It supports local agricultural expertise and never replaces it.', 'CropCare AI ಒಂಬತ್ತು ಬೆಳೆಗಳಲ್ಲಿ ಒಂದರ ಎಲೆಯ ಚಿತ್ರವನ್ನು ವಿಶ್ಲೇಷಿಸಿ ಅದರ ಸ್ಥಿತಿಯನ್ನು ಅಂದಾಜಿಸುತ್ತದೆ. ಇದು ವಿಶ್ವಾಸದ ಅಂಕ, ಲಕ್ಷಣಗಳು ಮತ್ತು ಸಾಮಾನ್ಯ ನಿರ್ವಹಣಾ ಸಲಹೆಗಳನ್ನು ನೀಡುತ್ತದೆ. ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರ ಪರಿಣತಿಗೆ ಇದು ಪೂರಕವಾಗಿದ್ದು, ಅದಕ್ಕೆ ಪರ್ಯಾಯವಲ್ಲ.')}</p>
         <div class="actions">
-            <a class="cta" href="#detect" target="_self">Analyze Crop &rarr;</a>
-            <a class="ghost" href="#how" target="_self">See how it works</a>
+            <a class="cta" href="#detect" target="_self">{tx('Analyze Crop', 'ಬೆಳೆಯನ್ನು ವಿಶ್ಲೇಷಿಸಿ')} &rarr;</a>
+            <a class="ghost" href="#how" target="_self">{tx('See how it works', 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ ನೋಡಿ')}</a>
         </div>
     </div>
     <aside class="hud">
-        <h6>Inside every analysis</h6>
-        <div><span>Image validator</span><b>Preliminary screening</b></div>
-        <div><span>Disease model</span><b>33 classes</b></div>
-        <div><span>Model input</span><b>160 x 160 px</b></div>
-        <div><span>Report</span><b>Top 3, symptoms, guidance</b></div>
+        <h6>{tx('Inside every analysis', 'ಪ್ರತಿ ವಿಶ್ಲೇಷಣೆಯ ವಿವರ')}</h6>
+        <div><span>{tx('Image validator', 'ಚಿತ್ರ ಪರಿಶೀಲಕ')}</span><b>{tx('Preliminary screening', 'ಪ್ರಾಥಮಿಕ ತಪಾಸಣೆ')}</b></div>
+        <div><span>{tx('Disease model', 'ರೋಗ ಮಾದರಿ')}</span><b>{tx('33 classes', '33 ವರ್ಗಗಳು')}</b></div>
+        <div><span>{tx('Model input', 'ಮಾದರಿ ಇನ್‌ಪುಟ್')}</span><b>160 x 160 px</b></div>
+        <div><span>{tx('Report', 'ವರದಿ')}</span><b>{tx('Top 3, symptoms, guidance', 'ಅಗ್ರ 3, ಲಕ್ಷಣಗಳು, ಸಲಹೆಗಳು')}</b></div>
     </aside>
     <div class="hero2-stats">
-        <div><b>9</b><small>Supported crops</small></div>
-        <div><b>33</b><small>Classification classes</small></div>
-        <div><b>2</b><small>Languages</small></div>
+        <div><b>9</b><small>{tx('Supported crops', 'ಬೆಂಬಲಿತ ಬೆಳೆಗಳು')}</small></div>
+        <div><b>33</b><small>{tx('Classification classes', 'ವರ್ಗೀಕರಣ ವರ್ಗಗಳು')}</small></div>
+        <div><b>2</b><small>{tx('Languages', 'ಭಾಷೆಗಳು')}</small></div>
     </div>
 </section>
 """)
@@ -637,7 +653,7 @@ try:
     class_names = load_class_names()
 
 except Exception as error:
-    st.error(f"Unable to load AI models: {error}")
+    st.error(f"{tx('Unable to load AI models', 'AI ಮಾದರಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ')}: {error}")
     st.stop()
 
 
@@ -759,9 +775,104 @@ for class_key, (crop, status, symptoms, guidance) in EXPANDED_INFO.items():
         "kn_guidance": "ಬಾಧಿತ ಭಾಗಗಳನ್ನು ಗಮನಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರ ಸಲಹೆ ಪಡೆಯಿರಿ."
     })
 
+
+# Kannada display copy is keyed by the unchanged model class identifiers.
+# It is used only when rendering text; predictions and stored records stay in
+# the original English/model format.
+KN_CROP_NAMES = {
+    "Apple": "ಸೇಬು", "Cherry": "ಚೆರ್ರಿ", "Corn": "ಮೆಕ್ಕೆಜೋಳ",
+    "Grape": "ದ್ರಾಕ್ಷಿ", "Peach": "ಪೀಚ್", "Bell Pepper": "ದಪ್ಪ ಮೆಣಸಿನಕಾಯಿ",
+    "Potato": "ಆಲೂಗಡ್ಡೆ", "Strawberry": "ಸ್ಟ್ರಾಬೆರಿ", "Tomato": "ಟೊಮೇಟೊ",
+}
+
+KN_CONDITION_NAMES = {
+    "Healthy": "ಆರೋಗ್ಯಕರ",
+    "Early Blight": "ಆರಂಭಿಕ ಅಂಗಮಾರಿ ರೋಗ",
+    "Late Blight": "ತಡ ಅಂಗಮಾರಿ ರೋಗ",
+    "Bacterial Spot": "ಬ್ಯಾಕ್ಟೀರಿಯಾ ಚುಕ್ಕೆ ರೋಗ",
+    "Apple Scab": "ಆಪಲ್ ಸ್ಕ್ಯಾಬ್ ರೋಗ",
+    "Black Rot": "ಕಪ್ಪು ಕೊಳೆ ರೋಗ",
+    "Cedar Apple Rust": "ಸೀಡರ್-ಆಪಲ್ ತುಕ್ಕು ರೋಗ",
+    "Powdery Mildew": "ಪುಡಿ ಬೂಷ್ಟು ರೋಗ",
+    "Cercospora / Gray Leaf Spot": "ಸೆರ್ಕೋಸ್ಪೋರಾ / ಬೂದು ಎಲೆ ಚುಕ್ಕೆ ರೋಗ",
+    "Common Rust": "ಸಾಮಾನ್ಯ ತುಕ್ಕು ರೋಗ",
+    "Northern Leaf Blight": "ಉತ್ತರ ಎಲೆ ಅಂಗಮಾರಿ ರೋಗ",
+    "Esca (Black Measles)": "ಎಸ್ಕಾ (ಕಪ್ಪು ಚುಕ್ಕೆ ರೋಗ)",
+    "Leaf Blight": "ಎಲೆ ಅಂಗಮಾರಿ ರೋಗ",
+    "Leaf Scorch": "ಎಲೆ ಒಣಸು ರೋಗ",
+    "Leaf Mold": "ಎಲೆ ಬೂಷ್ಟು ರೋಗ",
+    "Septoria Leaf Spot": "ಸೆಪ್ಟೋರಿಯಾ ಎಲೆ ಚುಕ್ಕೆ ರೋಗ",
+    "Spider Mites": "ಜೇಡ ಹುಳಗಳು",
+    "Target Spot": "ಗುರಿ ಆಕಾರದ ಚುಕ್ಕೆ ರೋಗ",
+    "Tomato Mosaic Virus": "ಟೊಮೇಟೊ ಮೊಸಾಯಿಕ್ ವೈರಸ್",
+    "Tomato Yellow Leaf Curl Virus": "ಟೊಮೇಟೊ ಹಳದಿ ಎಲೆ ಮಡಚುವ ವೈರಸ್",
+}
+
+# (crop, condition, symptoms, management guidance), translated for display.
+KN_DISEASE_INFO = {
+    "Tomato_healthy": ("ಟೊಮೇಟೊ", "ಆರೋಗ್ಯಕರ", "ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳು ಕಾಣಿಸುತ್ತಿಲ್ಲ.", "ನಿಯಮಿತವಾಗಿ ನೀರು ನೀಡಿ, ಸರಿಯಾದ ಪೋಷಕಾಂಶ ಒದಗಿಸಿ ಮತ್ತು ಗಿಡಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿರಿ."),
+    "Tomato_Early_blight": ("ಟೊಮೇಟೊ", "ಆರಂಭಿಕ ಅಂಗಮಾರಿ ರೋಗ", "ಸಾಮಾನ್ಯವಾಗಿ ಹಳೆಯ ಎಲೆಗಳಲ್ಲಿ ವೃತ್ತಾಕಾರದ ಉಂಗುರಗಳಿರುವ ಕಂದು ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಬಾಧಿತ ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ, ಮೇಲಿನಿಂದ ನೀರು ಹಾಕುವುದನ್ನು ತಪ್ಪಿಸಿ ಮತ್ತು ಗಾಳಿಯಾಡುವಿಕೆಯನ್ನು ಸುಧಾರಿಸಿ."),
+    "Tomato_Late_blight": ("ಟೊಮೇಟೊ", "ತಡ ಅಂಗಮಾರಿ ರೋಗ", "ಗಾಢ ಬಣ್ಣದ, ನೀರಿನಿಂದ ನೆನೆದಂತಹ ಕಲೆಗಳು ಕಾಣಿಸಿಕೊಂಡು ವೇಗವಾಗಿ ಹರಡಬಹುದು.", "ಬಾಧಿತ ಸಸ್ಯ ಭಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Potato___healthy": ("ಆಲೂಗಡ್ಡೆ", "ಆರೋಗ್ಯಕರ", "ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳು ಕಾಣಿಸುತ್ತಿಲ್ಲ.", "ಸರಿಯಾದ ನೀರಾವರಿ ನೀಡಿ ಮತ್ತು ಗಿಡಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ."),
+    "Potato___Early_blight": ("ಆಲೂಗಡ್ಡೆ", "ಆರಂಭಿಕ ಅಂಗಮಾರಿ ರೋಗ", "ಸಾಮಾನ್ಯವಾಗಿ ಉಂಗುರಗಳಿರುವ ವೃತ್ತಾಕಾರದ ಕಂದು ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಬಾಧಿತ ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಎಲೆಗಳು ದೀರ್ಘಕಾಲ ತೇವವಾಗಿರುವುದನ್ನು ತಪ್ಪಿಸಿ."),
+    "Potato___Late_blight": ("ಆಲೂಗಡ್ಡೆ", "ತಡ ಅಂಗಮಾರಿ ರೋಗ", "ವೇಗವಾಗಿ ಹರಡಬಹುದಾದ ಅನಿಯಮಿತ ಆಕಾರದ ಗಾಢ ಕಲೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಬಾಧಿತ ಸಸ್ಯ ಭಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಕೃಷಿ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ."),
+    "Pepper__bell___healthy": ("ದಪ್ಪ ಮೆಣಸಿನಕಾಯಿ", "ಆರೋಗ್ಯಕರ", "ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳು ಕಾಣಿಸುತ್ತಿಲ್ಲ.", "ನಿಯಮಿತವಾಗಿ ನೀರು ನೀಡಿ ಮತ್ತು ಗಿಡಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿರಿ."),
+    "Pepper__bell___Bacterial_spot": ("ದಪ್ಪ ಮೆಣಸಿನಕಾಯಿ", "ಬ್ಯಾಕ್ಟೀರಿಯಾ ಚುಕ್ಕೆ ರೋಗ", "ಎಲೆಗಳ ಮೇಲೆ ಸಣ್ಣ ಗಾಢ ಅಥವಾ ನೀರಿನಿಂದ ನೆನೆದಂತಹ ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಮೇಲಿನಿಂದ ನೀರು ಹಾಕುವುದನ್ನು ತಪ್ಪಿಸಿ, ಬಾಧಿತ ಭಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಸ್ಥಳೀಯ ಕೃಷಿ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Apple___Apple_scab": ("ಸೇಬು", "ಆಪಲ್ ಸ್ಕ್ಯಾಬ್ ರೋಗ", "ಎಲೆಗಳಲ್ಲಿ ಆಲಿವ್ ಹಸಿರಿನಿಂದ ಗಾಢ ಬಣ್ಣದ ಒರಟು ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಸೋಂಕಿತ ಉದುರಿದ ಎಲೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ, ಗಾಳಿಯಾಡುವಿಕೆಯನ್ನು ಸುಧಾರಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ಬೆಳೆ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Apple___Black_rot": ("ಸೇಬು", "ಕಪ್ಪು ಕೊಳೆ ರೋಗ", "ಎಲೆಗಳಲ್ಲಿ ನೇರಳೆ ಅಥವಾ ಕಂದು ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಿಕೊಂಡು ದೊಡ್ಡದಾಗಬಹುದು.", "ಸೋಂಕಿತ ಸಸ್ಯ ಭಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ರೋಗಿತ ಅವಶೇಷಗಳನ್ನು ಮರಗಳ ಬಳಿ ಬಿಡಬೇಡಿ."),
+    "Apple___Cedar_apple_rust": ("ಸೇಬು", "ಸೀಡರ್-ಆಪಲ್ ತುಕ್ಕು ರೋಗ", "ಎಲೆಯ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಹಳದಿ-ಕಿತ್ತಳೆ ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಹತ್ತಿರದ ಪರ್ಯಾಯ ಆಶ್ರಯ ಸಸ್ಯಗಳನ್ನು ಗಮನಿಸಿ; ನಿರ್ವಹಣೆಗೆ ತೋಟಗಾರಿಕೆ ತಜ್ಞರ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Apple___healthy": ("ಸೇಬು", "ಆರೋಗ್ಯಕರ", "ಈ ಮಾದರಿಗೆ ಕಾಣುವ ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳಿಲ್ಲ.", "ನಿಯಮಿತ ನೀರಾವರಿ, ತೋಟದ ಸ್ವಚ್ಛತೆ ಮತ್ತು ಗಿಡಗಳ ಪರಿಶೀಲನೆಯನ್ನು ಮುಂದುವರಿಸಿ."),
+    "Cherry_(including_sour)___Powdery_mildew": ("ಚೆರ್ರಿ", "ಪುಡಿ ಬೂಷ್ಟು ರೋಗ", "ಎಲೆಗಳ ಮೇಲ್ಮೈಯಲ್ಲಿ ಬಿಳಿ ಅಥವಾ ತೆಳು ಬಣ್ಣದ ಪುಡಿಯಂತಹ ಶಿಲೀಂಧ್ರ ಬೆಳವಣಿಗೆ ಕಾಣಿಸಬಹುದು.", "ಗಾಳಿಯಾಡುವಿಕೆಯನ್ನು ಸುಧಾರಿಸಿ, ತೀವ್ರವಾಗಿ ಬಾಧಿತ ಭಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಸ್ಥಳೀಯ ಬೆಳೆ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Cherry_(including_sour)___healthy": ("ಚೆರ್ರಿ", "ಆರೋಗ್ಯಕರ", "ಈ ಮಾದರಿಗೆ ಕಾಣುವ ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳಿಲ್ಲ.", "ನಿಯಮಿತ ಪರಿಶೀಲನೆ ಮತ್ತು ಸೂಕ್ತ ತೋಟದ ಆರೈಕೆಯನ್ನು ಮುಂದುವರಿಸಿ."),
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": ("ಮೆಕ್ಕೆಜೋಳ", "ಸೆರ್ಕೋಸ್ಪೋರಾ / ಬೂದು ಎಲೆ ಚುಕ್ಕೆ ರೋಗ", "ಮೆಕ್ಕೆಜೋಳದ ಎಲೆಗಳಲ್ಲಿ ಉದ್ದವಾದ ಬೂದು ಅಥವಾ ಕಂದುಬಣ್ಣದ ಗಾಯದ ಗುರುತುಗಳು ಕಾಣಿಸಬಹುದು.", "ಬೆಳೆ ಪರಿವರ್ತನೆ ಮಾಡಿ, ಬೆಳೆ ಅವಶೇಷಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯವಾಗಿ ಶಿಫಾರಸು ಮಾಡಿದ ನಿರೋಧಕ ತಳಿಗಳನ್ನು ಬಳಸಿ."),
+    "Corn_(maize)___Common_rust_": ("ಮೆಕ್ಕೆಜೋಳ", "ಸಾಮಾನ್ಯ ತುಕ್ಕು ರೋಗ", "ಎಲೆಗಳ ಮೇಲ್ಮೈಯಲ್ಲಿ ಕೆಂಪು-ಕಂದು ಬಣ್ಣದ ಉಬ್ಬಿದ ಪುಟ್ಟ ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ರೋಗ ಹರಡುವಿಕೆಯನ್ನು ಗಮನಿಸಿ ಮತ್ತು ಸೂಕ್ತ ನಿರ್ವಹಣೆಗೆ ಸ್ಥಳೀಯ ಕೃಷಿ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Corn_(maize)___healthy": ("ಮೆಕ್ಕೆಜೋಳ", "ಆರೋಗ್ಯಕರ", "ಈ ಮಾದರಿಗೆ ಕಾಣುವ ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳಿಲ್ಲ.", "ಸಮತೋಲಿತ ಪೋಷಕಾಂಶ, ಸೂಕ್ತ ನೀರಾವರಿ ಮತ್ತು ನಿಯಮಿತ ಹೊಲ ಪರಿಶೀಲನೆ ಮುಂದುವರಿಸಿ."),
+    "Corn_(maize)___Northern_Leaf_Blight": ("ಮೆಕ್ಕೆಜೋಳ", "ಉತ್ತರ ಎಲೆ ಅಂಗಮಾರಿ ರೋಗ", "ಎಲೆಗಳಲ್ಲಿ ಉದ್ದವಾದ, ಸಿಗಾರ್ ಆಕಾರದ ಬೂದು-ಹಸಿರು ಗಾಯದ ಗುರುತುಗಳು ಕಾಣಿಸಬಹುದು.", "ಬೆಳೆ ಪರಿವರ್ತನೆ ಮಾಡಿ, ಸೋಂಕಿತ ಅವಶೇಷಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯವಾಗಿ ಶಿಫಾರಸು ಮಾಡಿದ ನಿರೋಧಕ ಹೈಬ್ರಿಡ್ ತಳಿಗಳನ್ನು ಬಳಸಿ."),
+    "Grape___Black_rot": ("ದ್ರಾಕ್ಷಿ", "ಕಪ್ಪು ಕೊಳೆ ರೋಗ", "ಎಲೆಗಳಲ್ಲಿ ಗಾಢ ಅಂಚುಗಳಿರುವ ವೃತ್ತಾಕಾರದ ಕಂದು ಗಾಯದ ಗುರುತುಗಳು ಕಾಣಿಸಬಹುದು.", "ಸೋಂಕಿತ ಹಣ್ಣು ಮತ್ತು ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಹಾಗೂ ಸ್ಥಳೀಯ ದ್ರಾಕ್ಷಿ ತೋಟ ನಿರ್ವಹಣಾ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Grape___Esca_(Black_Measles)": ("ದ್ರಾಕ್ಷಿ", "ಎಸ್ಕಾ (ಕಪ್ಪು ಚುಕ್ಕೆ ರೋಗ)", "ಎಲೆಗಳ ನರಗಳ ನಡುವಿನ ಬಣ್ಣ ಬದಲಾವಣೆ ಅಥವಾ ಹುಲಿಯ ಪಟ್ಟೆಗಳಂತಹ ವಿನ್ಯಾಸ ಕಾಣಿಸಬಹುದು.", "ಒಣ ಹವಾಮಾನದಲ್ಲಿ ಎಚ್ಚರಿಕೆಯಿಂದ ಕತ್ತರಿಸಿ ಮತ್ತು ದ್ರಾಕ್ಷಿ ರೋಗ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ."),
+    "Grape___healthy": ("ದ್ರಾಕ್ಷಿ", "ಆರೋಗ್ಯಕರ", "ಈ ಮಾದರಿಗೆ ಕಾಣುವ ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳಿಲ್ಲ.", "ಬಳ್ಳಿ ಮೇಲ್ಛಾವಣಿ ನಿರ್ವಹಣೆ, ಸ್ವಚ್ಛತೆ ಮತ್ತು ನಿಯಮಿತ ತೋಟ ಪರಿಶೀಲನೆ ಮುಂದುವರಿಸಿ."),
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": ("ದ್ರಾಕ್ಷಿ", "ಎಲೆ ಅಂಗಮಾರಿ ರೋಗ", "ಎಲೆಗಳ ಕಂದು ಚುಕ್ಕೆಗಳು ದೊಡ್ಡದಾಗಿ ಬಾಧಿತ ಅಂಗಾಂಶ ಒಣಗುವಂತೆ ಮಾಡಬಹುದು.", "ಸೋಂಕಿತ ಉದುರಿದ ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಬಳ್ಳಿಗಳ ನಡುವೆ ಗಾಳಿಯಾಡುವಿಕೆಯನ್ನು ಕಾಪಾಡಿ."),
+    "Peach___Bacterial_spot": ("ಪೀಚ್", "ಬ್ಯಾಕ್ಟೀರಿಯಾ ಚುಕ್ಕೆ ರೋಗ", "ಎಲೆಗಳಲ್ಲಿ ಸಣ್ಣ ಗಾಢ, ಕೋನಾಕಾರದ ಅಥವಾ ರಂಧ್ರದಂತಹ ಗಾಯದ ಗುರುತುಗಳು ಕಾಣಿಸಬಹುದು.", "ಎಲೆಗಳು ತೇವವಾಗಿರುವಾಗ ಗಿಡಗಳ ನಡುವೆ ಕೆಲಸ ಮಾಡುವುದನ್ನು ತಪ್ಪಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ತೋಟ ರೋಗ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Peach___healthy": ("ಪೀಚ್", "ಆರೋಗ್ಯಕರ", "ಈ ಮಾದರಿಗೆ ಕಾಣುವ ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳಿಲ್ಲ.", "ನಿಯಮಿತ ತೋಟ ಪರಿಶೀಲನೆ ಮತ್ತು ಸೂಕ್ತ ಗಿಡ ಆರೈಕೆಯನ್ನು ಮುಂದುವರಿಸಿ."),
+    "Strawberry___healthy": ("ಸ್ಟ್ರಾಬೆರಿ", "ಆರೋಗ್ಯಕರ", "ಈ ಮಾದರಿಗೆ ಕಾಣುವ ರೋಗದ ಸ್ಪಷ್ಟ ಲಕ್ಷಣಗಳಿಲ್ಲ.", "ಗಾಳಿಯಾಡುವಿಕೆ, ಸೂಕ್ತ ನೀರಾವರಿ ಮತ್ತು ನಿಯಮಿತ ಪರಿಶೀಲನೆಯನ್ನು ಕಾಪಾಡಿ."),
+    "Strawberry___Leaf_scorch": ("ಸ್ಟ್ರಾಬೆರಿ", "ಎಲೆ ಒಣಸು ರೋಗ", "ಸಣ್ಣ ನೇರಳೆ-ಕೆಂಪು ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಿಕೊಂಡು ಸೇರಿ ಒಣಗಿದ ಭಾಗಗಳಾಗಬಹುದು.", "ಹಳೆಯ ಸೋಂಕಿತ ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ, ಎಲೆಗಳು ದೀರ್ಘಕಾಲ ತೇವವಾಗಿರುವುದನ್ನು ತಪ್ಪಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Tomato___Bacterial_spot": ("ಟೊಮೇಟೊ", "ಬ್ಯಾಕ್ಟೀರಿಯಾ ಚುಕ್ಕೆ ರೋಗ", "ಎಲೆಗಳ ಮೇಲೆ ಸಣ್ಣ ಗಾಢ ಅಥವಾ ನೀರಿನಿಂದ ನೆನೆದಂತಹ ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಮೇಲಿನಿಂದ ನೀರು ಹಾಕುವುದನ್ನು ತಪ್ಪಿಸಿ, ಸೋಂಕಿತ ಅವಶೇಷಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಸ್ಥಳೀಯ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Tomato___Leaf_Mold": ("ಟೊಮೇಟೊ", "ಎಲೆ ಬೂಷ್ಟು ರೋಗ", "ಎಲೆಯ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಹಳದಿ ಕಲೆಗಳು ಮತ್ತು ಕೆಳಭಾಗದಲ್ಲಿ ಆಲಿವ್ ಹಸಿರು ಬೆಳವಣಿಗೆ ಕಾಣಿಸಬಹುದು.", "ಗಾಳಿಯಾಡುವಿಕೆಯನ್ನು ಸುಧಾರಿಸಿ ಮತ್ತು ಎಲೆಗಳ ಮೇಲೆ ದೀರ್ಘಕಾಲ ತೇವ ಉಳಿಯುವುದನ್ನು ತಪ್ಪಿಸಿ."),
+    "Tomato___Septoria_leaf_spot": ("ಟೊಮೇಟೊ", "ಸೆಪ್ಟೋರಿಯಾ ಎಲೆ ಚುಕ್ಕೆ ರೋಗ", "ಮಧ್ಯಭಾಗ ತೆಳು ಮತ್ತು ಅಂಚು ಗಾಢವಾಗಿರುವ ಸಣ್ಣ ವೃತ್ತಾಕಾರದ ಚುಕ್ಕೆಗಳು ಕಾಣಿಸಬಹುದು.", "ಕೆಳಗಿನ ಬಾಧಿತ ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಎಲೆಗಳ ಮೇಲೆ ನೀರು ಚಿಮುಕುವುದನ್ನು ತಪ್ಪಿಸಿ."),
+    "Tomato___Spider_mites Two-spotted_spider_mite": ("ಟೊಮೇಟೊ", "ಜೇಡ ಹುಳಗಳು", "ಎಲೆಗಳಲ್ಲಿ ಸೂಕ್ಷ್ಮ ಚುಕ್ಕೆಗಳು ಅಥವಾ ಕಂಚಿನ ಬಣ್ಣ ಕಾಣಿಸಬಹುದು; ಕೆಲವೊಮ್ಮೆ ತೆಳುವಾದ ಜಾಲವೂ ಇರುತ್ತದೆ.", "ಎಲೆಗಳ ಕೆಳಭಾಗವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸೂಕ್ತ ಸಮಗ್ರ ಕೀಟ ನಿರ್ವಹಣೆಗೆ ಸ್ಥಳೀಯ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    "Tomato___Target_Spot": ("ಟೊಮೇಟೊ", "ಗುರಿ ಆಕಾರದ ಚುಕ್ಕೆ ರೋಗ", "ಗುರಿಯಂತೆ ಏಕಕೇಂದ್ರ ವಲಯಗಳಿರುವ ಕಂದು ಗಾಯದ ಗುರುತುಗಳು ಕಾಣಿಸಬಹುದು.", "ಗಾಳಿಯಾಡುವಿಕೆಯನ್ನು ಸುಧಾರಿಸಿ, ಎಲೆಗಳು ದೀರ್ಘಕಾಲ ತೇವವಾಗಿರುವುದನ್ನು ತಪ್ಪಿಸಿ ಮತ್ತು ಬಾಧಿತ ಅವಶೇಷಗಳನ್ನು ತೆಗೆದುಹಾಕಿ."),
+    "Tomato___Tomato_mosaic_virus": ("ಟೊಮೇಟೊ", "ಟೊಮೇಟೊ ಮೊಸಾಯಿಕ್ ವೈರಸ್", "ಎಲೆಗಳಲ್ಲಿ ಬಣ್ಣದ ಮಚ್ಚೆ ವಿನ್ಯಾಸ, ಮೊಸಾಯಿಕ್ ಗುರುತುಗಳು ಅಥವಾ ವಿಕೃತಿ ಕಾಣಿಸಬಹುದು.", "ಸೋಂಕಿತವೆಂದು ಅನುಮಾನಿಸಿದ ಗಿಡಗಳನ್ನು ತೆಗೆದುಹಾಕಿ, ಉಪಕರಣಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ ಮತ್ತು ತಜ್ಞರಿಂದ ದೃಢೀಕರಣ ಪಡೆಯಿರಿ."),
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": ("ಟೊಮೇಟೊ", "ಟೊಮೇಟೊ ಹಳದಿ ಎಲೆ ಮಡಚುವ ವೈರಸ್", "ಎಲೆಗಳು ಮೇಲಕ್ಕೆ ಮಡಚಿಕೊಂಡು ಹಳದಿಯಾಗಬಹುದು ಅಥವಾ ಬೆಳವಣಿಗೆ ಕುಂಠಿತವಾಗಬಹುದು.", "ಬಿಳಿನೊಣಗಳ ಇರುವಿಕೆಯನ್ನು ಗಮನಿಸಿ ಮತ್ತು ಸ್ಥಳೀಯ ಸಮಗ್ರ ಕೀಟ ನಿರ್ವಹಣಾ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+}
+
+
+def display_info_for(class_key):
+    """Return localized disease copy without changing model metadata."""
+    info = disease_info[class_key]
+    if not is_kannada:
+        return info
+    translated = KN_DISEASE_INFO.get(class_key)
+    if translated:
+        crop, status, symptoms, guidance = translated
+        return {"crop": crop, "status": status, "symptoms": symptoms, "guidance": guidance}
+    return {
+        "crop": KN_CROP_NAMES.get(info["crop"], info["crop"]),
+        "status": KN_CONDITION_NAMES.get(info["status"], info["status"]),
+        "symptoms": info.get("kn_symptoms", "ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರಿಂದ ಲಕ್ಷಣಗಳನ್ನು ದೃಢೀಕರಿಸಿ."),
+        "guidance": info.get("kn_guidance", "ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರ ಸಲಹೆ ಪಡೆಯಿರಿ."),
+    }
+
+
+def display_crop(crop):
+    return KN_CROP_NAMES.get(crop, crop) if is_kannada else crop
+
+
+def display_condition(condition):
+    return KN_CONDITION_NAMES.get(condition, condition) if is_kannada else condition
+
 missing_info = [name for name in class_names if name not in disease_info]
 if missing_info:
-    st.error("Missing disease descriptions for: " + ", ".join(missing_info))
+    st.error(tx("Missing disease descriptions for", "ಈ ವರ್ಗಗಳಿಗೆ ರೋಗ ವಿವರಣೆಗಳು ಲಭ್ಯವಿಲ್ಲ") + ": " + ", ".join(missing_info))
     st.stop()
 
 
@@ -771,27 +882,29 @@ if missing_info:
 
 with st.sidebar:
     html(f"""
-    <div class="s-brand">{leaf_icon('#2fd18b')}<div><b>CropCare<i>AI</i></b><span>Crop disease intelligence</span></div></div>
-    <div class="s-label">Navigate</div>
-    <a class="snav" href="#home" target="_self">{ico('home')}Overview</a>
-    <a class="snav" href="#how" target="_self">{ico('flow')}How it works</a>
-    <a class="snav" href="#crops" target="_self">{ico('grid')}Supported crops</a>
-    <a class="snav" href="#detect" target="_self">{ico('scan')}Analysis workspace</a>
-    <a class="snav" href="#history" target="_self">{ico('clock')}Session history</a>
-    <div class="s-label">Language / ಭಾಷೆ</div>
+    <div class="s-brand">{leaf_icon('#2fd18b')}<div><b>CropCare<i>AI</i></b><span>{tx('Crop disease intelligence', 'ಬೆಳೆ ರೋಗ ಮಾಹಿತಿ')}</span></div></div>
+    <div class="s-label">{tx('Navigate', 'ನ್ಯಾವಿಗೇಟ್ ಮಾಡಿ')}</div>
+    <a class="snav" href="#home" target="_self">{ico('home')}{tx('Overview', 'ಅವಲೋಕನ')}</a>
+    <a class="snav" href="#how" target="_self">{ico('flow')}{tx('How it works', 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ')}</a>
+    <a class="snav" href="#crops" target="_self">{ico('grid')}{tx('Supported crops', 'ಬೆಂಬಲಿತ ಬೆಳೆಗಳು')}</a>
+    <a class="snav" href="#detect" target="_self">{ico('scan')}{tx('Analysis workspace', 'ವಿಶ್ಲೇಷಣೆ ವಿಭಾಗ')}</a>
+    <a class="snav" href="#history" target="_self">{ico('clock')}{tx('Session history', 'ಈ ಸೆಷನ್‌ನ ಇತಿಹಾಸ')}</a>
+    <div class="s-label">{tx('Language', 'ಭಾಷೆ')}</div>
     """, target=st.sidebar)
 
     language = st.selectbox(
-        "Choose Language / ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+        tx("Choose language", "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ"),
         ["English", "ಕನ್ನಡ"],
+        index=0 if not is_kannada else 1,
+        key="page_language",
         label_visibility="collapsed"
     )
 
     sidebar_slot = st.empty()
 
     html("""
-    <p class="s-note">Predictions are AI-generated suggestions. Please verify them with an agricultural expert before acting.</p>
-    """, target=st.sidebar)
+    <p class="s-note">{}</p>
+    """.format(tx("Predictions are AI-generated suggestions. Please verify them with an agricultural expert before acting.", "ಮುನ್ಸೂಚನೆಗಳು AI ರಚಿಸಿದ ಸಲಹೆಗಳು ಮಾತ್ರ. ಕ್ರಮ ಕೈಗೊಳ್ಳುವ ಮೊದಲು ಕೃಷಿ ತಜ್ಞರಿಂದ ಪರಿಶೀಲಿಸಿಕೊಳ್ಳಿ.")), target=st.sidebar)
 
 is_kannada = language == "ಕನ್ನಡ"
 
@@ -801,23 +914,23 @@ is_kannada = language == "ಕನ್ನಡ"
 # ==================================================
 
 section(
-    "Process",
-    "From leaf to report in three steps",
-    "Everything runs on a single photograph. Nothing is stored beyond this browser session.",
+    tx("Process", "ವಿಧಾನ"),
+    tx("From leaf to report in three steps", "ಎಲೆಯಿಂದ ವರದಿವರೆಗೆ ಮೂರು ಹಂತಗಳು"),
+    tx("Everything runs on a single photograph. Nothing is stored beyond this browser session.", "ಒಂದೇ ಛಾಯಾಚಿತ್ರದ ಆಧಾರದಲ್ಲಿ ವಿಶ್ಲೇಷಣೆ ನಡೆಯುತ್ತದೆ. ಈ ಬ್ರೌಸರ್ ಸೆಷನ್ ಮೀರಿದಂತೆ ಯಾವುದೇ ಮಾಹಿತಿ ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ."),
     anchor="how"
 )
 
 html(f"""
 <div class="rail">
     <div class="node"><div class="ic">{ico('upload')}</div>
-        <h3>Upload a leaf photo</h3>
-        <p>Add a clear, well-lit photograph of one leaf from a supported crop. JPG, JPEG and PNG files work.</p></div>
+        <h3>{tx('Upload a leaf photo', 'ಎಲೆಯ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ')}</h3>
+        <p>{tx('Add a clear, well-lit photograph of one leaf from a supported crop. JPG, JPEG and PNG files work.', 'ಬೆಂಬಲಿತ ಬೆಳೆಯ ಒಂದು ಎಲೆಯ ಸ್ಪಷ್ಟ, ಚೆನ್ನಾಗಿ ಬೆಳಗಿದ ಚಿತ್ರವನ್ನು ಸೇರಿಸಿ. JPG, JPEG ಮತ್ತು PNG ಕಡತಗಳು ಬೆಂಬಲಿತವಾಗಿವೆ.')}</p></div>
     <div class="node"><div class="ic">{ico('scan')}</div>
-        <h3>Screen and classify</h3>
-        <p>An image validator gives a preliminary screening score, then the disease model scores all 33 classes.</p></div>
+        <h3>{tx('Screen and classify', 'ಪರಿಶೀಲಿಸಿ ವರ್ಗೀಕರಿಸಿ')}</h3>
+        <p>{tx('An image validator gives a preliminary screening score, then the disease model scores all 33 classes.', 'ಚಿತ್ರ ಪರಿಶೀಲಕವು ಪ್ರಾಥಮಿಕ ತಪಾಸಣೆ ಅಂಕ ನೀಡುತ್ತದೆ; ನಂತರ ರೋಗ ಮಾದರಿಯು 33 ವರ್ಗಗಳನ್ನೂ ಮೌಲ್ಯಮಾಪನ ಮಾಡುತ್ತದೆ.')}</p></div>
     <div class="node"><div class="ic">{ico('report')}</div>
-        <h3>Review the report</h3>
-        <p>See the predicted crop and condition, the confidence, the top three predictions, symptoms and general guidance.</p></div>
+        <h3>{tx('Review the report', 'ವರದಿಯನ್ನು ಪರಿಶೀಲಿಸಿ')}</h3>
+        <p>{tx('See the predicted crop and condition, the confidence, the top three predictions, symptoms and general guidance.', 'ಮುನ್ಸೂಚಿತ ಬೆಳೆ ಮತ್ತು ಸ್ಥಿತಿ, ವಿಶ್ವಾಸದ ಅಂಕ, ಅಗ್ರ ಮೂರು ಮುನ್ಸೂಚನೆಗಳು, ಲಕ್ಷಣಗಳು ಮತ್ತು ಸಾಮಾನ್ಯ ಸಲಹೆಗಳನ್ನು ನೋಡಿ.')}</p></div>
 </div>
 """)
 
@@ -845,7 +958,7 @@ for class_name in class_names:
 crop_tiles = ""
 for crop_name, conditions in crop_conditions.items():
     chips = "".join(
-        f'<span class="chip{" ok" if cond == "Healthy" else ""}">{esc(cond)}</span>'
+        f'<span class="chip{" ok" if cond == "Healthy" else ""}">{esc(display_condition(cond))}</span>'
         for cond in sorted(conditions, key=lambda c: (c != "Healthy", c))
     )
     color = CROP_COLORS.get(crop_name, "#12a36b")
@@ -853,22 +966,22 @@ for crop_name, conditions in crop_conditions.items():
     <div class="crop" style="--c:{color}">
         <div class="crop-top">
             <div class="badge-ic">{leaf_icon(color)}</div>
-            <span>{len(conditions)}<small>classes</small></span>
+            <span>{len(conditions)}<small>{tx('classes', 'ವರ್ಗಗಳು')}</small></span>
         </div>
-        <h4>{esc(crop_name)}</h4>
+        <h4>{esc(display_crop(crop_name))}</h4>
         <div class="chips">{chips}</div>
     </div>
     """
 
 section(
-    "Field index",
-    "Nine crops, 33 classes",
-    "Every class below comes from the trained model, healthy and diseased leaves included.",
+    tx("Field index", "ಬೆಳೆಗಳ ಸೂಚಿ"),
+    tx("Nine crops, 33 classes", "ಒಂಬತ್ತು ಬೆಳೆಗಳು, 33 ವರ್ಗಗಳು"),
+    tx("Every class below comes from the trained model, healthy and diseased leaves included.", "ಕೆಳಗಿನ ಎಲ್ಲ ವರ್ಗಗಳು ತರಬೇತಿ ಪಡೆದ ಮಾದರಿಯಿಂದ ಬಂದಿವೆ; ಆರೋಗ್ಯಕರ ಮತ್ತು ರೋಗಿತ ಎಲೆಗಳೆರಡೂ ಸೇರಿವೆ."),
     anchor="crops"
 )
 html(f'<div class="crops">{crop_tiles}</div>')
 st.caption(
-    "Orange is not included because healthy orange leaves were not present in the training dataset."
+    tx("Orange is not included because healthy orange leaves were not present in the training dataset.", "ತರಬೇತಿ ದತ್ತಸಂಚಯದಲ್ಲಿ ಆರೋಗ್ಯಕರ ಕಿತ್ತಳೆ ಎಲೆಗಳು ಇರದ ಕಾರಣ ಕಿತ್ತಳೆ ಬೆಳೆ ಸೇರಿಸಲಾಗಿಲ್ಲ.")
 )
 
 
@@ -908,16 +1021,17 @@ def loader_markup(title, detail, stage):
 
 def stepper(stage):
     items = ""
-    for number, label in enumerate(["Upload", "Analyse", "Report"], start=1):
+    labels = [tx("Upload", "ಅಪ್‌ಲೋಡ್"), tx("Analyse", "ವಿಶ್ಲೇಷಣೆ"), tx("Report", "ವರದಿ")]
+    for number, label in enumerate(labels, start=1):
         state = "done" if number < stage else "now" if number == stage else ""
         items += f'<div class="st {state}"><i>{number}</i>{label}</div>'
     return f'<div class="stepper">{items}</div>'
 
 
 section(
-    "Workspace",
-    "Analyze a leaf",
-    "A sharp, well-lit close-up gives the model the best chance of a useful result.",
+    tx("Workspace", "ವಿಶ್ಲೇಷಣೆ ವಿಭಾಗ"),
+    tx("Analyze a leaf", "ಎಲೆಯನ್ನು ವಿಶ್ಲೇಷಿಸಿ"),
+    tx("A sharp, well-lit close-up gives the model the best chance of a useful result.", "ಸ್ಪಷ್ಟವಾಗಿ ಮತ್ತು ಚೆನ್ನಾಗಿ ಬೆಳಗಿದ ಹತ್ತಿರದ ಚಿತ್ರವು ಉಪಯುಕ್ತ ಫಲಿತಾಂಶ ಪಡೆಯಲು ಮಾದರಿಗೆ ಉತ್ತಮ ಅವಕಾಶ ನೀಡುತ್ತದೆ."),
     anchor="detect"
 )
 
@@ -932,8 +1046,9 @@ with ws_left:
     stepper_slot = st.empty()
 
     uploaded_file = st.file_uploader(
-        "Choose a leaf photograph",
+        tx("Choose a leaf photograph", "ಎಲೆಯ ಛಾಯಾಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ"),
         type=["jpg", "jpeg", "png"],
+        key="leaf_image_upload",
         label_visibility="collapsed"
     )
 
@@ -947,38 +1062,35 @@ with ws_left:
             ))
         except Exception as error:
             st.error(
-                f"Unable to process image: {error}"
+                f"{tx('Unable to process image', 'ಚಿತ್ರವನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ')}: {error}"
             )
 
 with ws_right:
     ready_class = " ready" if image is not None else ""
-    ready_text = "Image ready" if image is not None else "Waiting for an image"
+    ready_text = tx("Image ready", "ಚಿತ್ರ ಸಿದ್ಧವಾಗಿದೆ") if image is not None else tx("Waiting for an image", "ಚಿತ್ರಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ")
     html(f"""
     <span class="ws-right"></span>
-    <div class="console-head"><h4>Analysis console</h4><span class="live{ready_class}"><i></i>{ready_text}</span></div>
+    <div class="console-head"><h4>{tx('Analysis console', 'ವಿಶ್ಲೇಷಣೆ ಫಲಕ')}</h4><span class="live{ready_class}"><i></i>{ready_text}</span></div>
     """)
 
     if image is None:
-        html("""
+        html(f"""
         <ul class="tips">
-            <li>Use natural daylight and avoid harsh shadows.</li>
-            <li>Fill the frame with a single leaf.</li>
-            <li>Keep the leaf in focus against a plain background.</li>
-            <li>Photograph the affected area up close.</li>
+            <li>{tx('Use natural daylight and avoid harsh shadows.', 'ನೈಸರ್ಗಿಕ ಬೆಳಕಿನಲ್ಲಿ ಚಿತ್ರಿಸಿ; ತೀವ್ರ ನೆರಳುಗಳನ್ನು ತಪ್ಪಿಸಿ.')}</li>
+            <li>{tx('Fill the frame with a single leaf.', 'ಚಿತ್ರದಲ್ಲಿ ಒಂದೇ ಎಲೆಯನ್ನು ತುಂಬುವಂತೆ ಇರಿಸಿ.')}</li>
+            <li>{tx('Keep the leaf in focus against a plain background.', 'ಸರಳ ಹಿನ್ನೆಲೆಯ ಮುಂದೆ ಎಲೆಯನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಫೋಕಸ್‌ನಲ್ಲಿ ಇರಿಸಿ.')}</li>
+            <li>{tx('Photograph the affected area up close.', 'ಬಾಧಿತ ಭಾಗದ ಹತ್ತಿರದ ಚಿತ್ರ ತೆಗೆಯಿರಿ.')}</li>
         </ul>
         """)
     else:
         st.info(
-            "Upload a clear leaf image from Apple, Cherry, Corn, Grape, Peach, "
-            "Bell Pepper, Potato, Strawberry or Tomato."
+            tx("Upload a clear leaf image from Apple, Cherry, Corn, Grape, Peach, Bell Pepper, Potato, Strawberry or Tomato.", "ಸೇಬು, ಚೆರ್ರಿ, ಮೆಕ್ಕೆಜೋಳ, ದ್ರಾಕ್ಷಿ, ಪೀಚ್, ದಪ್ಪ ಮೆಣಸಿನಕಾಯಿ, ಆಲೂಗಡ್ಡೆ, ಸ್ಟ್ರಾಬೆರಿ ಅಥವಾ ಟೊಮೇಟೊ ಬೆಳೆಯ ಸ್ಪಷ್ಟ ಎಲೆಯ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.")
         )
 
         with st.container(border=True):
-            html('<div class="demo-h">Optional demo verification</div>')
+            html(f'<div class="demo-h">{tx("Optional demo verification", "ಐಚ್ಛಿಕ ಮಾದರಿ ಪರಿಶೀಲನೆ")}</div>')
             st.caption(
-                "If you already know the leaf's correct label (for example, "
-                "from a verified test image), you can select it here. This is a "
-                "manual demo correction and does not change the AI model."
+                tx("If you already know the leaf's correct label (for example, from a verified test image), you can select it here. This is a manual demo correction and does not change the AI model.", "ಎಲೆಯ ಸರಿಯಾದ ಗುರುತು ನಿಮಗೆ ಈಗಾಗಲೇ ತಿಳಿದಿದ್ದರೆ (ಉದಾಹರಣೆಗೆ, ಪರಿಶೀಲಿಸಿದ ಪರೀಕ್ಷಾ ಚಿತ್ರದಿಂದ), ಅದನ್ನು ಇಲ್ಲಿ ಆಯ್ಕೆಮಾಡಬಹುದು. ಇದು ಕೈಯಾರೆ ಮಾಡುವ ಮಾದರಿ ತಿದ್ದುಪಡಿ; AI ಮಾದರಿಯನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ.")
             )
 
             demo_label_options = ["Use model prediction"] + sorted(
@@ -988,26 +1100,25 @@ with ws_right:
 
             def format_demo_label(label):
                 if label == "Use model prediction":
-                    return label
-                label_info = disease_info[label]
-                return f"{label_info['crop']} — {label_info['status']} (manual)"
+                    return tx("Use model prediction", "ಮಾದರಿಯ ಮುನ್ಸೂಚನೆ ಬಳಸಿ")
+                label_info = display_info_for(label)
+                return f"{label_info['crop']} — {label_info['status']} ({tx('manual', 'ಕೈಯಾರೆ')})"
 
             selected_demo_label = st.selectbox(
-                "Verified label for demo (optional)",
+                tx("Verified label for demo (optional)", "ಮಾದರಿಗಾಗಿ ಪರಿಶೀಲಿಸಿದ ಗುರುತು (ಐಚ್ಛಿಕ)"),
                 demo_label_options,
                 format_func=format_demo_label,
                 key="demo_verified_label"
             )
 
         detect_clicked = st.button(
-            "Detect Crop Disease",
+            tx("Detect Crop Disease", "ಬೆಳೆ ರೋಗವನ್ನು ಪತ್ತೆಮಾಡಿ"),
             type="primary",
             use_container_width=True
         )
 
     st.caption(
-        "Supported crops: Apple, Cherry, Corn, Grape, Peach, Bell Pepper, "
-        "Potato, Strawberry and Tomato (33 trained categories)."
+        tx("Supported crops: Apple, Cherry, Corn, Grape, Peach, Bell Pepper, Potato, Strawberry and Tomato (33 trained categories).", "ಬೆಂಬಲಿತ ಬೆಳೆಗಳು: ಸೇಬು, ಚೆರ್ರಿ, ಮೆಕ್ಕೆಜೋಳ, ದ್ರಾಕ್ಷಿ, ಪೀಚ್, ದಪ್ಪ ಮೆಣಸಿನಕಾಯಿ, ಆಲೂಗಡ್ಡೆ, ಸ್ಟ್ರಾಬೆರಿ ಮತ್ತು ಟೊಮೇಟೊ (ತರಬೇತಿ ಪಡೆದ 33 ವರ್ಗಗಳು).")
     )
 
 
@@ -1029,8 +1140,8 @@ if image is not None:
 
             loader_slot.markdown(
                 loader_markup(
-                    "Checking the image",
-                    "Running the preliminary screening model.",
+                    tx("Checking the image", "ಚಿತ್ರವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ"),
+                    tx("Running the preliminary screening model.", "ಪ್ರಾಥಮಿಕ ತಪಾಸಣಾ ಮಾದರಿಯನ್ನು ಚಲಾಯಿಸಲಾಗುತ್ತಿದೆ."),
                     1
                 ),
                 unsafe_allow_html=True
@@ -1069,8 +1180,8 @@ if image is not None:
 
             loader_slot.markdown(
                 loader_markup(
-                    "Detecting crop condition",
-                    "Scoring the leaf against 33 trained classes.",
+                    tx("Detecting crop condition", "ಬೆಳೆಯ ಸ್ಥಿತಿಯನ್ನು ಪತ್ತೆಮಾಡಲಾಗುತ್ತಿದೆ"),
+                    tx("Scoring the leaf against 33 trained classes.", "ಎಲೆಯನ್ನು ತರಬೇತಿ ಪಡೆದ 33 ವರ್ಗಗಳೊಂದಿಗೆ ಹೋಲಿಸಲಾಗುತ್ತಿದೆ."),
                     2
                 ),
                 unsafe_allow_html=True
@@ -1105,8 +1216,7 @@ if image is not None:
                 or np.any(predictions < 0)
             ):
                 st.error(
-                    "The model returned invalid prediction values or its "
-                    "output does not match the class-name file."
+                    tx("The model returned invalid prediction values or its output does not match the class-name file.", "ಮಾದರಿಯು ಅಮಾನ್ಯ ಮುನ್ಸೂಚನೆ ಮೌಲ್ಯಗಳನ್ನು ನೀಡಿದೆ ಅಥವಾ ಅದರ ಫಲಿತಾಂಶವು ವರ್ಗ ಹೆಸರುಗಳ ಕಡತಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.")
                 )
                 st.stop()
 
@@ -1126,7 +1236,7 @@ if image is not None:
 
             if ai_info is None:
                 st.error(
-                    f"Unknown model class: {predicted_class}"
+                    f"{tx('Unknown model class', 'ಮಾದರಿಯಲ್ಲಿ ತಿಳಿಯದ ವರ್ಗ')}: {predicted_class}"
                 )
                 st.stop()
 
@@ -1189,7 +1299,7 @@ if image is not None:
     except Exception as error:
 
         st.error(
-            f"Unable to process image: {error}"
+            f"{tx('Unable to process image', 'ಚಿತ್ರವನ್ನು ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ')}: {error}"
         )
 
 
@@ -1212,8 +1322,10 @@ def render_report(result):
     non_crop_probability = result["non_crop_probability"]
     confidence = result["confidence"]
     confidence_percent = confidence * 100
-    ai_info = disease_info[result["predicted_class"]]
-    display_info = disease_info[result["final_class"]]
+    ai_raw_info = disease_info[result["predicted_class"]]
+    display_raw_info = disease_info[result["final_class"]]
+    ai_info = display_info_for(result["predicted_class"])
+    display_info = display_info_for(result["final_class"])
     manual_correction_used = result["manual"]
     top3 = result["top3"]
 
@@ -1222,73 +1334,81 @@ def render_report(result):
     else:
         runner_gap = 0.0
 
-    if ai_info["status"] == "Healthy":
-        tone, pill_text = "ok", "Healthy leaf"
-    elif ai_info["status"] == "Late Blight":
-        tone, pill_text = "bad", "Disease detected"
+    if ai_raw_info["status"] == "Healthy":
+        tone, pill_text = "ok", tx("Healthy leaf", "ಆರೋಗ್ಯಕರ ಎಲೆ")
+    elif ai_raw_info["status"] == "Late Blight":
+        tone, pill_text = "bad", tx("Disease detected", "ರೋಗ ಪತ್ತೆಯಾಗಿದೆ")
     else:
-        tone, pill_text = "warn", "Disease detected"
+        tone, pill_text = "warn", tx("Disease detected", "ರೋಗ ಪತ್ತೆಯಾಗಿದೆ")
 
     ring_value = max(0.0, min(confidence, 1.0)) * 100
     threshold_pos = DISEASE_THRESHOLD * 100
     when = esc(result["time"])
+    if is_kannada:
+        month_names = {
+            "Jan": "ಜನವರಿ", "Feb": "ಫೆಬ್ರವರಿ", "Mar": "ಮಾರ್ಚ್", "Apr": "ಏಪ್ರಿಲ್",
+            "May": "ಮೇ", "Jun": "ಜೂನ್", "Jul": "ಜುಲೈ", "Aug": "ಆಗಸ್ಟ್",
+            "Sep": "ಸೆಪ್ಟೆಂಬರ್", "Oct": "ಅಕ್ಟೋಬರ್", "Nov": "ನವೆಂಬರ್", "Dec": "ಡಿಸೆಂಬರ್",
+        }
+        for month_en, month_kn in month_names.items():
+            when = when.replace(month_en, month_kn)
 
     section(
-        "Report",
-        "Diagnostic report",
-        f"The raw output of the disease model for your uploaded leaf. Analysed {when}."
+        tx("Report", "ವರದಿ"),
+        tx("Diagnostic report", "ರೋಗ ಪತ್ತೆ ವರದಿ"),
+        tx(f"The raw output of the disease model for your uploaded leaf. Analysed {when}.", f"ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಎಲೆಯ ಕುರಿತು ರೋಗ ಮಾದರಿಯ ಫಲಿತಾಂಶ. ವಿಶ್ಲೇಷಿಸಿದ ಸಮಯ: {when}.")
     )
 
     # ---- Verdict: image + diagnosis ----
     html(f"""
     <div class="rep">
-        <div>{viewport(image_to_data_uri(result['image']), 'Analysed leaf', when, still=True)}</div>
+                <div>{viewport(image_to_data_uri(result['image']), tx('Analysed leaf', 'ವಿಶ್ಲೇಷಿಸಿದ ಎಲೆ'), when, still=True)}</div>
         <div class="verdict {tone}">
             <div class="v-top">
-                <span class="status"><i></i>Detection complete</span>
-                <small>Analysed {when}</small>
+                <span class="status"><i></i>{tx('Detection complete', 'ಪತ್ತೆ ಪೂರ್ಣಗೊಂಡಿದೆ')}</span>
+                <small>{tx('Analysed', 'ವಿಶ್ಲೇಷಿಸಿದ ಸಮಯ')}: {when}</small>
             </div>
             <div class="v-main">
                 <div>
-                    <small>Detected crop</small>
-                    <div class="crop-line">AI model prediction: {esc(ai_info['crop'])}</div>
-                    <small>Predicted condition</small>
-                    <h3>AI predicted condition: {esc(ai_info['status'])}</h3>
+                    <small>{tx('Detected crop', 'ಪತ್ತೆಯಾದ ಬೆಳೆ')}</small>
+                    <div class="crop-line">{tx('AI model prediction', 'AI ಮಾದರಿಯ ಮುನ್ಸೂಚನೆ')}: {esc(ai_info['crop'])}</div>
+                    <small>{tx('Predicted condition', 'ಮುನ್ಸೂಚಿತ ಸ್ಥಿತಿ')}</small>
+                    <h3>{tx('AI predicted condition', 'AI ಮುನ್ಸೂಚಿತ ಸ್ಥಿತಿ')}: {esc(ai_info['status'])}</h3>
                     <span class="pill {tone}">{pill_text}</span>
                 </div>
                 <div class="ring" style="--p:{ring_value:.2f}">
-                    <div><b>{confidence_percent:.2f}%</b><small>Confidence</small></div>
+                    <div><b>{confidence_percent:.2f}%</b><small>{tx('Confidence', 'ವಿಶ್ವಾಸದ ಅಂಕ')}</small></div>
                 </div>
             </div>
             <div class="gauge"><i style="width:{ring_value:.2f}%"></i><u style="left:{threshold_pos:.0f}%"></u></div>
-            <div class="gauge-cap"><span>0%</span><span>White mark: {DISEASE_THRESHOLD * 100:.0f}% review threshold</span><span>100%</span></div>
-            <p class="notice">This is an AI-generated suggestion, not a confirmed diagnosis. Please verify it with an agricultural expert before acting.</p>
+            <div class="gauge-cap"><span>0%</span><span>{tx('White mark', 'ಬಿಳಿ ಗುರುತು')}: {DISEASE_THRESHOLD * 100:.0f}% {tx('review threshold', 'ಪರಿಶೀಲನಾ ಮಿತಿ')}</span><span>100%</span></div>
+            <p class="notice">{tx('This is an AI-generated suggestion, not a confirmed diagnosis. Please verify it with an agricultural expert before acting.', 'ಇದು AI ರಚಿಸಿದ ಸಲಹೆ ಮಾತ್ರ; ದೃಢೀಕೃತ ರೋಗನಿರ್ಣಯವಲ್ಲ. ಕ್ರಮ ಕೈಗೊಳ್ಳುವ ಮೊದಲು ಕೃಷಿ ತಜ್ಞರಿಂದ ಪರಿಶೀಲಿಸಿಕೊಳ್ಳಿ.')}</p>
         </div>
     </div>
     """)
 
     # ---- Metrics ----
     if confidence >= DISEASE_THRESHOLD:
-        threshold_text, threshold_sub = "Above", f"the {DISEASE_THRESHOLD * 100:.0f}% review threshold"
+        threshold_text, threshold_sub = tx("Above", "ಮೇಲೆ"), f"{DISEASE_THRESHOLD * 100:.0f}% {tx('review threshold', 'ಪರಿಶೀಲನಾ ಮಿತಿ')}"
     else:
-        threshold_text, threshold_sub = "Below", f"the {DISEASE_THRESHOLD * 100:.0f}% review threshold"
+        threshold_text, threshold_sub = tx("Below", "ಕೆಳಗೆ"), f"{DISEASE_THRESHOLD * 100:.0f}% {tx('review threshold', 'ಪರಿಶೀಲನಾ ಮಿತಿ')}"
 
     html(f"""
     <div class="metrics">
-        <div class="metric"><small>Model confidence</small><b>{confidence_percent:.2f}%</b><span>for the top class</span></div>
-        <div class="metric"><small>Lead over runner-up</small><b>{runner_gap:.2f}</b><span>percentage points</span></div>
-        <div class="metric"><small>Crop-leaf score</small><b>{crop_probability * 100:.2f}%</b><span>preliminary screening</span></div>
-        <div class="metric"><small>Review threshold</small><b class="sm">{threshold_text}</b><span>{threshold_sub}</span></div>
+        <div class="metric"><small>{tx('Model confidence', 'ಮಾದರಿಯ ವಿಶ್ವಾಸ')}</small><b>{confidence_percent:.2f}%</b><span>{tx('for the top class', 'ಅಗ್ರ ವರ್ಗಕ್ಕೆ')}</span></div>
+        <div class="metric"><small>{tx('Lead over runner-up', 'ಮುಂದಿನ ವರ್ಗಕ್ಕಿಂತ ಮುನ್ನಡೆ')}</small><b>{runner_gap:.2f}</b><span>{tx('percentage points', 'ಶೇಕಡಾ ಅಂಕಗಳು')}</span></div>
+        <div class="metric"><small>{tx('Crop-leaf score', 'ಬೆಳೆ ಎಲೆ ಅಂಕ')}</small><b>{crop_probability * 100:.2f}%</b><span>{tx('preliminary screening', 'ಪ್ರಾಥಮಿಕ ತಪಾಸಣೆ')}</span></div>
+        <div class="metric"><small>{tx('Review threshold', 'ಪರಿಶೀಲನಾ ಮಿತಿ')}</small><b class="sm">{threshold_text}</b><span>{threshold_sub}</span></div>
     </div>
     """)
 
     # ---- Screening ----
-    subhead("Image screening")
+    subhead(tx("Image screening", "ಚಿತ್ರ ತಪಾಸಣೆ"))
 
     crop_bar = max(0.0, min(crop_probability * 100, 100.0))
     html(f"""
     <div class="screen">
-        <div><small>Estimated crop-leaf score</small><b>{crop_probability * 100:.2f}%</b></div>
+        <div><small>{tx('Estimated crop-leaf score', 'ಅಂದಾಜಿಸಿದ ಬೆಳೆ ಎಲೆ ಅಂಕ')}</small><b>{crop_probability * 100:.2f}%</b></div>
         <div class="track"><i style="width:{crop_bar:.2f}%"></i></div>
     </div>
     """)
@@ -1296,67 +1416,57 @@ def render_report(result):
     # The validator is a preliminary screening model, not a reliable
     # crop/disease authority. It never blocks the disease classifier.
     st.info(
-        "Preliminary image screening completed. "
-        "This score is only a screening signal; disease detection "
-        "will still run so the model can evaluate the uploaded leaf."
+        tx("Preliminary image screening completed. This score is only a screening signal; disease detection will still run so the model can evaluate the uploaded leaf.", "ಚಿತ್ರದ ಪ್ರಾಥಮಿಕ ತಪಾಸಣೆ ಪೂರ್ಣಗೊಂಡಿದೆ. ಈ ಅಂಕವು ತಪಾಸಣೆಯ ಸೂಚನೆ ಮಾತ್ರ; ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಎಲೆಯನ್ನು ಮೌಲ್ಯಮಾಪನ ಮಾಡಲು ರೋಗ ಪತ್ತೆ ಪ್ರಕ್ರಿಯೆ ಮುಂದುವರಿಯುತ್ತದೆ.")
     )
 
     if non_crop_probability >= VALIDATOR_THRESHOLD:
         st.warning(
-            "The image validator flagged this image as possibly "
-            "outside its training domain. The disease result may be "
-            "less reliable, so check that the photo clearly shows "
-            "a leaf from one of the supported crops. This validator is only "
-            "a preliminary screening signal and was trained separately."
+            tx("The image validator flagged this image as possibly outside its training domain. The disease result may be less reliable, so check that the photo clearly shows a leaf from one of the supported crops. This validator is only a preliminary screening signal and was trained separately.", "ಚಿತ್ರ ಪರಿಶೀಲಕವು ಈ ಚಿತ್ರ ತನ್ನ ತರಬೇತಿ ವ್ಯಾಪ್ತಿಗೆ ಹೊರತಾಗಿರಬಹುದೆಂದು ಸೂಚಿಸಿದೆ. ಆದ್ದರಿಂದ ರೋಗ ಫಲಿತಾಂಶ ಕಡಿಮೆ ವಿಶ್ವಾಸಾರ್ಹವಾಗಿರಬಹುದು. ಚಿತ್ರದಲ್ಲಿ ಬೆಂಬಲಿತ ಬೆಳೆಯ ಎಲೆ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣುತ್ತಿದೆಯೇ ಪರಿಶೀಲಿಸಿ. ಈ ಪರಿಶೀಲಕ ಪ್ರತ್ಯೇಕವಾಗಿ ತರಬೇತಿ ಪಡೆದ ಪ್ರಾಥಮಿಕ ತಪಾಸಣಾ ಸೂಚನೆ ಮಾತ್ರ.")
         )
 
     if manual_correction_used:
+        manual_source_note = tx(
+            "This is a user-selected label, not the AI model's prediction.",
+            "ಇದು ಬಳಕೆದಾರರು ಆಯ್ಕೆ ಮಾಡಿದ ಗುರುತು; AI ಮಾದರಿಯ ಮುನ್ಸೂಚನೆಯಲ್ಲ."
+        )
         st.info(
-            f"Demo-verified label (manual selection): "
+            f"{tx('Demo-verified label (manual selection)', 'ಮಾದರಿಗಾಗಿ ಕೈಯಾರೆ ಪರಿಶೀಲಿಸಿದ ಗುರುತು')}: "
             f"{display_info['crop']} — {display_info['status']}. "
-            "This is a user-selected label, not the AI model's prediction."
+            f"{manual_source_note}"
         )
     else:
-        st.caption("No manual correction selected; displaying the AI prediction.")
+        st.caption(tx("No manual correction selected; displaying the AI prediction.", "ಕೈಯಾರೆ ತಿದ್ದುಪಡಿ ಆಯ್ಕೆಮಾಡಿಲ್ಲ; AI ಮುನ್ಸೂಚನೆಯನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ."))
 
     if confidence < DISEASE_THRESHOLD:
         st.warning(
-            "Lower model confidence. Treat this as an uncertain "
-            "AI estimate; try a clearer, well-lit leaf photo."
+            tx("Lower model confidence. Treat this as an uncertain AI estimate; try a clearer, well-lit leaf photo.", "ಮಾದರಿಯ ವಿಶ್ವಾಸ ಕಡಿಮೆಯಾಗಿದೆ. ಇದನ್ನು ಅನಿಶ್ಚಿತ AI ಅಂದಾಜಾಗಿ ಪರಿಗಣಿಸಿ; ಇನ್ನಷ್ಟು ಸ್ಪಷ್ಟ ಮತ್ತು ಚೆನ್ನಾಗಿ ಬೆಳಗಿದ ಎಲೆಯ ಚಿತ್ರವನ್ನು ಪ್ರಯತ್ನಿಸಿ.")
         )
     else:
         st.info(
-            "The model produced this prediction with a higher "
-            "score. It is still an AI estimate, not a confirmed diagnosis."
+            tx("The model produced this prediction with a higher score. It is still an AI estimate, not a confirmed diagnosis.", "ಮಾದರಿಯು ಈ ಮುನ್ಸೂಚನೆಗೆ ಹೆಚ್ಚು ಅಂಕ ನೀಡಿದೆ. ಆದರೂ ಇದು AI ಅಂದಾಜು ಮಾತ್ರ; ದೃಢೀಕೃತ ರೋಗನಿರ್ಣಯವಲ್ಲ.")
         )
 
-    # ---- Guidance (English / Kannada) ----
-    if is_kannada:
-        sec_title = "ಲಕ್ಷಣಗಳು & ಸಲಹೆಗಳು"
-        ov_title, ov_crop, ov_cond, ov_src = "ಅವಲೋಕನ", "ಬೆಳೆ", "ಸ್ಥಿತಿ", "ಮೂಲ"
-        src_text = "ಕೈಯಾರೆ ಆಯ್ಕೆ" if manual_correction_used else "AI ಮಾದರಿ"
-        sym_title, sym_text = "ಲಕ್ಷಣಗಳು", display_info["kn_symptoms"]
-        gd_title, gd_text = "ಸಲಹೆಗಳು", display_info["kn_guidance"]
-    else:
-        sec_title = "Understanding the condition"
-        ov_title, ov_crop, ov_cond, ov_src = "Overview", "Crop", "Condition", "Source"
-        src_text = "Manual demo label" if manual_correction_used else "AI model"
-        sym_title, sym_text = "Symptoms", display_info["symptoms"]
-        gd_title, gd_text = "General management guidance", display_info["guidance"]
+    # ---- Localized disease information ----
+    sec_title = tx("Understanding the condition", "ಸ್ಥಿತಿಯನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ")
+    ov_title = tx("Overview", "ಅವಲೋಕನ")
+    ov_crop, ov_cond, ov_src = tx("Crop", "ಬೆಳೆ"), tx("Condition", "ಸ್ಥಿತಿ"), tx("Source", "ಮೂಲ")
+    src_text = tx("Manual demo label", "ಕೈಯಾರೆ ಆಯ್ಕೆ") if manual_correction_used else tx("AI model", "AI ಮಾದರಿ")
+    sym_title, sym_text = tx("Symptoms", "ಲಕ್ಷಣಗಳು"), display_info["symptoms"]
+    gd_title, gd_text = tx("General management guidance", "ಸಾಮಾನ್ಯ ನಿರ್ವಹಣಾ ಸಲಹೆ"), display_info["guidance"]
 
     # ---- Crop Health Summary (replaces Top 3 predictions) ----
     summary_crop = ai_info["crop"]
     summary_condition = ai_info["status"]
 
-    if summary_condition == "Healthy":
-        summary_note = (
-            f"The model classified this image as a healthy "
-            f"{summary_crop} leaf."
+    if ai_raw_info["status"] == "Healthy":
+        summary_note = tx(
+            f"The model classified this image as a healthy {summary_crop} leaf.",
+            f"ಮಾದರಿಯು ಈ ಚಿತ್ರವನ್ನು ಆರೋಗ್ಯಕರ {summary_crop} ಎಲೆಯೆಂದು ವರ್ಗೀಕರಿಸಿದೆ."
         )
     else:
-        summary_note = (
-            f"The model's leading classification is "
-            f"{summary_condition} for {summary_crop}."
+        summary_note = tx(
+            f"The model's leading classification is {summary_condition} for {summary_crop}.",
+            f"ಮಾದರಿಯ ಪ್ರಮುಖ ವರ್ಗೀಕರಣ: {summary_crop} ಬೆಳೆಯಲ್ಲಿ {summary_condition}."
         )
 
     subhead(sec_title)
@@ -1364,7 +1474,7 @@ def render_report(result):
     html(f"""
     <div class="rep-body">
         <div class="paper">
-            <h4>Crop Health Summary</h4>
+            <h4>{tx('Crop Health Summary', 'ಬೆಳೆ ಆರೋಗ್ಯ ಸಾರಾಂಶ')}</h4>
             <p>{esc(summary_note)}</p>
 
             <div style="
@@ -1378,7 +1488,7 @@ def render_report(result):
                     border-radius:14px;
                     padding:16px;
                 ">
-                    <small style="color:#55695d;">Predicted Crop</small>
+                    <small style="color:#55695d;">{tx('Predicted Crop', 'ಮುನ್ಸೂಚಿತ ಬೆಳೆ')}</small>
                     <div style="
                         font-family:var(--serif);
                         font-size:1.45rem;
@@ -1393,7 +1503,7 @@ def render_report(result):
                     border-radius:14px;
                     padding:16px;
                 ">
-                    <small style="color:#55695d;">Predicted Condition</small>
+                    <small style="color:#55695d;">{tx('Predicted Condition', 'ಮುನ್ಸೂಚಿತ ಸ್ಥಿತಿ')}</small>
                     <div style="
                         font-family:var(--serif);
                         font-size:1.45rem;
@@ -1408,7 +1518,7 @@ def render_report(result):
                     border-radius:14px;
                     padding:16px;
                 ">
-                    <small style="color:#55695d;">Model Score</small>
+                    <small style="color:#55695d;">{tx('Model Score', 'ಮಾದರಿಯ ಅಂಕ')}</small>
                     <div style="
                         font-family:var(--serif);
                         font-size:1.45rem;
@@ -1461,9 +1571,9 @@ if st.session_state.last_result is not None:
 # ==================================================
 
 section(
-    "Session log",
-    "Prediction history",
-    "Every prediction made during this session, newest first.",
+    tx("Session log", "ಸೆಷನ್ ದಾಖಲೆ"),
+    tx("Prediction history", "ಮುನ್ಸೂಚನೆಗಳ ಇತಿಹಾಸ"),
+    tx("Every prediction made during this session, newest first.", "ಈ ಸೆಷನ್‌ನಲ್ಲಿ ಮಾಡಿದ ಎಲ್ಲ ಮುನ್ಸೂಚನೆಗಳು; ಹೊಸದು ಮೊದಲು."),
     anchor="history"
 )
 
@@ -1477,9 +1587,9 @@ if st.session_state.history:
 
     html(f"""
     <div class="hsum">
-        <div><b>{history_total}</b><small>Analyses this session</small></div>
-        <div><b>{history_healthy}</b><small>Predicted healthy</small></div>
-        <div><b>{history_total - history_healthy}</b><small>Predicted with a condition</small></div>
+        <div><b>{history_total}</b><small>{tx('Analyses this session', 'ಈ ಸೆಷನ್‌ನ ವಿಶ್ಲೇಷಣೆಗಳು')}</small></div>
+        <div><b>{history_healthy}</b><small>{tx('Predicted healthy', 'ಆರೋಗ್ಯಕರವೆಂದು ಮುನ್ಸೂಚಿಸಲಾಗಿದೆ')}</small></div>
+        <div><b>{history_total - history_healthy}</b><small>{tx('Predicted with a condition', 'ಸ್ಥಿತಿ ಪತ್ತೆಯಾದ ಮುನ್ಸೂಚನೆಗಳು')}</small></div>
     </div>
     """)
 
@@ -1492,11 +1602,19 @@ if st.session_state.history:
         extra = extras[position] if position < len(extras) else {}
 
         if extra.get("thumb"):
-            thumb_html = f'<img src="data:image/jpeg;base64,{extra["thumb"]}" alt="Uploaded leaf thumbnail">'
+            thumb_html = f'<img src="data:image/jpeg;base64,{extra["thumb"]}" alt="{tx("Uploaded leaf thumbnail", "ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಎಲೆಯ ಚಿಕ್ಕ ಚಿತ್ರ")}">'
         else:
             thumb_html = f'<div class="ph">{leaf_icon()}</div>'
 
-        when_text = f' · {extra["time"]}' if extra.get("time") else ""
+        when_value = extra.get("time", "")
+        if is_kannada:
+            for month_en, month_kn in {
+                "Jan": "ಜನವರಿ", "Feb": "ಫೆಬ್ರವರಿ", "Mar": "ಮಾರ್ಚ್", "Apr": "ಏಪ್ರಿಲ್",
+                "May": "ಮೇ", "Jun": "ಜೂನ್", "Jul": "ಜುಲೈ", "Aug": "ಆಗಸ್ಟ್",
+                "Sep": "ಸೆಪ್ಟೆಂಬರ್", "Oct": "ಅಕ್ಟೋಬರ್", "Nov": "ನವೆಂಬರ್", "Dec": "ಡಿಸೆಂಬರ್",
+            }.items():
+                when_value = when_value.replace(month_en, month_kn)
+        when_text = f' · {when_value}' if when_value else ""
 
         try:
             conf_width = max(0.0, min(float(record["AI confidence"].rstrip("%")), 100.0))
@@ -1507,10 +1625,10 @@ if st.session_state.history:
         <div class="row">
             {thumb_html}
             <div class="who">
-                <b>{esc(record['AI crop prediction'])} — {esc(record['AI condition prediction'])}</b>
-                <span>Displayed: {esc(record['Displayed demo label'])}{when_text}</span>
+                <b>{esc(display_crop(record['AI crop prediction']))} — {esc(display_condition(record['AI condition prediction']))}</b>
+                <span>{tx('Displayed', 'ತೋರಿಸಿದ ಗುರುತು')}: {esc(display_condition(record['Displayed demo label']))}{when_text}</span>
             </div>
-            <span class="tag">{esc(record['Label source'])}</span>
+            <span class="tag">{tx('Manual verification', 'ಕೈಯಾರೆ ಪರಿಶೀಲನೆ') if record['Label source'] == 'Manual verification' else tx('AI model', 'AI ಮಾದರಿ')}</span>
             <div class="cf"><b>{record['AI confidence']}</b><div class="track"><i style="width:{conf_width:.2f}%"></i></div></div>
         </div>
         """
@@ -1519,30 +1637,202 @@ if st.session_state.history:
 
     st.write("")
 
-    with st.expander("View history as table"):
+    with st.expander(tx("View history as table", "ಇತಿಹಾಸವನ್ನು ಕೋಷ್ಟಕವಾಗಿ ನೋಡಿ")):
+        history_table = [
+            {
+                tx("AI crop prediction", "AI ಬೆಳೆ ಮುನ್ಸೂಚನೆ"): display_crop(record["AI crop prediction"]),
+                tx("AI condition prediction", "AI ಸ್ಥಿತಿ ಮುನ್ಸೂಚನೆ"): display_condition(record["AI condition prediction"]),
+                tx("AI confidence", "AI ವಿಶ್ವಾಸದ ಅಂಕ"): record["AI confidence"],
+                tx("Displayed demo label", "ತೋರಿಸಿದ ಮಾದರಿ ಗುರುತು"): display_condition(record["Displayed demo label"]),
+                tx("Label source", "ಗುರುತಿನ ಮೂಲ"): tx("Manual verification", "ಕೈಯಾರೆ ಪರಿಶೀಲನೆ") if record["Label source"] == "Manual verification" else tx("AI model", "AI ಮಾದರಿ"),
+            }
+            for record in st.session_state.history
+        ]
         st.dataframe(
-            st.session_state.history,
+            history_table,
             use_container_width=True
         )
 
-    if st.button("Clear History"):
+    if st.button(tx("Clear History", "ಇತಿಹಾಸ ಅಳಿಸಿ")):
         st.session_state.history = []
         st.session_state.history_extra = []
         st.session_state.last_result = None
         st.rerun()
 
 else:
-    html('<div class="empty">No predictions yet. Upload a leaf above to run your first analysis.</div>')
+    html(f'<div class="empty">{tx("No predictions yet. Upload a leaf above to run your first analysis.", "ಇನ್ನೂ ಯಾವುದೇ ಮುನ್ಸೂಚನೆಗಳಿಲ್ಲ. ಮೊದಲ ವಿಶ್ಲೇಷಣೆಗೆ ಮೇಲಿನ ಭಾಗದಲ್ಲಿ ಎಲೆಯ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.")}</div>')
+
+
+
+
+# ==================================================
+# 10A. SESSION STATISTICAL ANALYTICS
+# ==================================================
+# Analytics are calculated from the existing session history records. This is
+# display-only: it does not alter predictions, labels, or the history ledger.
+
+section(
+    tx("Session analytics", "ಸೆಷನ್ ವಿಶ್ಲೇಷಣೆ"),
+    tx("Understand your analysis activity", "ನಿಮ್ಮ ವಿಶ್ಲೇಷಣೆ ಚಟುವಟಿಕೆಯನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ"),
+    tx(
+        "Filter this session's predictions, review confidence and label-source statistics, and export the filtered records.",
+        "ಈ ಸೆಷನ್‌ನ ಮುನ್ಸೂಚನೆಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ, ವಿಶ್ವಾಸದ ಅಂಕ ಮತ್ತು ಗುರುತಿನ ಮೂಲದ ಅಂಕಿಅಂಶಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಫಿಲ್ಟರ್ ಮಾಡಿದ ದಾಖಲೆಗಳನ್ನು ರಫ್ತು ಮಾಡಿ."
+    ),
+    anchor="session_analytics"
+)
+
+with st.container(key="session_analytics"):
+    analytics_records = []
+    for position, record in enumerate(st.session_state.history):
+        extra = (
+            st.session_state.history_extra[position]
+            if position < len(st.session_state.history_extra) else {}
+        )
+        raw_confidence = str(record.get("AI confidence", "0%")).rstrip("%")
+        try:
+            confidence_value = float(raw_confidence)
+        except (TypeError, ValueError):
+            confidence_value = 0.0
+
+        analytics_records.append({
+            "Crop": str(record.get("AI crop prediction", "Unknown")),
+            "AI condition": str(record.get("AI condition prediction", "Unknown")),
+            "AI confidence (%)": confidence_value,
+            "Displayed label": str(record.get("Displayed demo label", "Unknown")),
+            "Label source": str(record.get("Label source", "AI model")),
+            "Recorded at": str(extra.get("time", "")),
+        })
+
+    if analytics_records:
+        available_crops = sorted({item["Crop"] for item in analytics_records})
+        available_sources = sorted({item["Label source"] for item in analytics_records})
+
+        filter_col1, filter_col2 = st.columns(2)
+        with filter_col1:
+            selected_crop = st.selectbox(
+                tx("Filter by crop", "ಬೆಳೆಯ ಆಧಾರದ ಮೇಲೆ ಫಿಲ್ಟರ್ ಮಾಡಿ"),
+                [tx("All crops", "ಎಲ್ಲಾ ಬೆಳೆಗಳು")] + [
+                    display_crop(crop) for crop in available_crops
+                ],
+                key="analytics_crop_filter"
+            )
+        with filter_col2:
+            source_labels = {
+                "AI model": tx("AI model", "AI ಮಾದರಿ"),
+                "Manual verification": tx("Manual verification", "ಕೈಯಾರೆ ಪರಿಶೀಲನೆ"),
+            }
+            source_options = [tx("All sources", "ಎಲ್ಲಾ ಮೂಲಗಳು")] + [
+                source_labels.get(item, item) for item in available_sources
+            ]
+            selected_source = st.selectbox(
+                tx("Filter by label source", "ಗುರುತಿನ ಮೂಲದ ಆಧಾರದ ಮೇಲೆ ಫಿಲ್ಟರ್ ಮಾಡಿ"),
+                source_options,
+                key="analytics_source_filter"
+            )
+
+        crop_lookup = {
+            display_crop(crop): crop for crop in available_crops
+        }
+        source_lookup = {
+            source_labels.get(item, item): item for item in available_sources
+        }
+
+        filtered_records = analytics_records
+        all_crops_label = tx("All crops", "ಎಲ್ಲಾ ಬೆಳೆಗಳು")
+        all_sources_label = tx("All sources", "ಎಲ್ಲಾ ಮೂಲಗಳು")
+
+        if selected_crop != all_crops_label:
+            selected_raw_crop = crop_lookup.get(selected_crop)
+            filtered_records = [
+                item for item in filtered_records if item["Crop"] == selected_raw_crop
+            ]
+        if selected_source != all_sources_label:
+            selected_raw_source = source_lookup.get(selected_source)
+            filtered_records = [
+                item for item in filtered_records if item["Label source"] == selected_raw_source
+            ]
+
+        total_analyses = len(filtered_records)
+        ai_labels = sum(item["Label source"] == "AI model" for item in filtered_records)
+        manual_labels = sum(
+            item["Label source"] == "Manual verification" for item in filtered_records
+        )
+        mean_confidence = (
+            sum(item["AI confidence (%)"] for item in filtered_records) / total_analyses
+            if total_analyses else 0.0
+        )
+
+        metric_cols = st.columns(4)
+        metric_cols[0].metric(tx("Total analyses", "ಒಟ್ಟು ವಿಶ್ಲೇಷಣೆಗಳು"), total_analyses)
+        metric_cols[1].metric(tx("AI labels", "AI ಗುರುತುಗಳು"), ai_labels)
+        metric_cols[2].metric(tx("Manual labels", "ಕೈಯಾರೆ ಪರಿಶೀಲಿಸಿದವು"), manual_labels)
+        metric_cols[3].metric(
+            tx("Mean AI confidence", "ಸರಾಸರಿ AI ವಿಶ್ವಾಸ"),
+            f"{mean_confidence:.2f}%" if total_analyses else "—"
+        )
+
+        if filtered_records:
+            crop_counts = {}
+            for item in filtered_records:
+                crop_label = display_crop(item["Crop"])
+                crop_counts[crop_label] = crop_counts.get(crop_label, 0) + 1
+
+            st.markdown(
+                f"#### {tx('Crop activity', 'ಬೆಳೆಗಳ ಚಟುವಟಿಕೆ')}"
+            )
+            chart_data = [
+                {"Crop": crop_name, "Analyses": count}
+                for crop_name, count in sorted(crop_counts.items())
+            ]
+            st.bar_chart(chart_data, x="Crop", y="Analyses")
+
+            st.markdown(f"#### {tx('Filtered analysis records', 'ಫಿಲ್ಟರ್ ಮಾಡಿದ ವಿಶ್ಲೇಷಣೆ ದಾಖಲೆಗಳು')}")
+            table_rows = []
+            for item in filtered_records:
+                table_rows.append({
+                    tx("Crop", "ಬೆಳೆ"): display_crop(item["Crop"]),
+                    tx("AI condition", "AI ಸ್ಥಿತಿ"): display_condition(item["AI condition"]),
+                    tx("AI confidence", "AI ವಿಶ್ವಾಸ"): f'{item["AI confidence (%)"]:.2f}%',
+                    tx("Displayed label", "ತೋರಿಸಿದ ಗುರುತು"): display_condition(item["Displayed label"]),
+                    tx("Label source", "ಗುರುತಿನ ಮೂಲ"): source_labels.get(
+                        item["Label source"], item["Label source"]
+                    ),
+                    tx("Recorded at", "ದಾಖಲಿಸಿದ ಸಮಯ"): item["Recorded at"],
+                })
+            st.dataframe(table_rows, use_container_width=True, hide_index=True)
+
+            csv_buffer = io.StringIO()
+            csv_headers = list(table_rows[0].keys())
+            writer = csv.DictWriter(csv_buffer, fieldnames=csv_headers)
+            writer.writeheader()
+            writer.writerows(table_rows)
+            st.download_button(
+                label=tx("Download filtered CSV", "ಫಿಲ್ಟರ್ ಮಾಡಿದ CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"),
+                data="\ufeff" + csv_buffer.getvalue(),
+                file_name="cropcare_session_analytics.csv",
+                mime="text/csv",
+                key="download_session_analytics_csv",
+            )
+        else:
+            st.info(tx(
+                "No records match the selected filters.",
+                "ಆಯ್ಕೆ ಮಾಡಿದ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ದಾಖಲೆಗಳಿಲ್ಲ."
+            ))
+    else:
+        st.info(tx(
+            "Run a crop analysis to populate the statistical dashboard.",
+            "ಅಂಕಿಅಂಶಗಳ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಮಾಹಿತಿ ತೋರಿಸಲು ಮೊದಲು ಬೆಳೆ ವಿಶ್ಲೇಷಣೆ ಮಾಡಿ."
+        ))
 
 
 # ==================================================
 # 11. FOOTER AND SIDEBAR SESSION CARD
 # ==================================================
 
-html("""
+html(f"""
 <div class="foot">
-    <span><b>CropCare AI</b> &nbsp;|&nbsp; AI-based crop disease detection</span>
-    <span>Predictions are AI-generated suggestions. Verify with an agricultural expert. Educational project.</span>
+    <span><b>CropCare AI</b> &nbsp;|&nbsp; {tx('AI-based crop disease detection', 'AI ಆಧಾರಿತ ಬೆಳೆ ರೋಗ ಪತ್ತೆ')}</span>
+    <span>{tx('Predictions are AI-generated suggestions. Verify with an agricultural expert. Educational project.', 'ಮುನ್ಸೂಚನೆಗಳು AI ರಚಿಸಿದ ಸಲಹೆಗಳು ಮಾತ್ರ. ಕೃಷಿ ತಜ್ಞರಿಂದ ಪರಿಶೀಲಿಸಿಕೊಳ್ಳಿ. ಶೈಕ್ಷಣಿಕ ಯೋಜನೆ.')}</span>
 </div>
 """)
 
@@ -1552,10 +1842,10 @@ session_healthy = sum(
     if record["AI condition prediction"] == "Healthy"
 )
 sidebar_slot.markdown(
-    f"""<div class="s-card"><h6>This session</h6><div class="s-grid">
-    <div><b>{session_total}</b><small>Analyses</small></div>
-    <div><b>{session_healthy}</b><small>Healthy</small></div>
-    <div><b>{session_total - session_healthy}</b><small>Flagged</small></div>
+    f"""<div class="s-card"><h6>{tx('This session', 'ಈ ಸೆಷನ್')}</h6><div class="s-grid">
+    <div><b>{session_total}</b><small>{tx('Analyses', 'ವಿಶ್ಲೇಷಣೆಗಳು')}</small></div>
+    <div><b>{session_healthy}</b><small>{tx('Healthy', 'ಆರೋಗ್ಯಕರ')}</small></div>
+    <div><b>{session_total - session_healthy}</b><small>{tx('Flagged', 'ಗುರುತಿಸಿದವು')}</small></div>
     </div></div>""",
     unsafe_allow_html=True
 )
